@@ -55,7 +55,7 @@ args = ["-y", "design-lounge-mcp@latest"]
 
 The rendered checks (screenshots, axe, measured labels and buttons, theme boards and type specimens) need a headless Chromium. Ask your agent to run `install_browser` once (about 100 MB), or run `npx playwright install chromium --only-shell`. Without it, every other check still runs, and the report says it did not look.
 
-**Hosted**, for Claude.ai, ChatGPT, and other clients that cannot run a local program: add `https://www.designlounge.live/api/mcp` as a custom connector (Streamable HTTP, no sign-in). It runs on Cloudflare Workers and has the library tools: `start_design`, recipes, the picks, themes, pairings, families, piece briefs with thumbnails, icons, Wada and the guides. It leaves out what needs your machine or reads other sites: the page reviews (`review_page`, `audit_slop`, `audit_search`, `suggest_schema`), `match_reference`, file paths, the history file, and the skill and browser installs. It allows 60 calls a minute per address and 10 messages per batch, and takes bodies up to 64 KB. Pass your own recent picks as `history` if you keep them.
+**Hosted**, for Claude.ai, ChatGPT, and other clients that cannot run a local program: add `https://www.designlounge.live/api/mcp` as a custom connector (Streamable HTTP, no sign-in). It runs on Cloudflare Workers and has the library tools: `start_design`, recipes, the picks, themes, pairings, families, piece briefs with thumbnails, icons, Wada and the guides. It also has `check_ai_slop` for any public URL, which opens the page in Cloudflare's browser under the same free daily budget as designlounge.live/check (no crawling or sign-in there: those run locally, so a password never leaves your machine). It leaves out what needs your machine: the full page reviews (`review_page`, `audit_slop`, `audit_search`, `suggest_schema`), `match_reference`, file paths, the history file, and the skill and browser installs. It allows 60 calls a minute per address and 10 messages per batch, and takes bodies up to 64 KB. Pass your own recent picks as `history` if you keep them.
 
 To run it from a clone of the repo instead: `cd mcp && pnpm install`, then use `node /path/to/designs/mcp/src/server.mjs` as the command.
 
@@ -77,18 +77,20 @@ To run it from a clone of the repo instead: `cd mcp && pnpm install`, then use `
 | `match_reference` | They show a site or a screenshot and want that feel. Measures its colour roles, type, corners, shadows, density, hero shape, sections, and motion, and names the closest theme, pairing, family, and pieces. It matches the feel; it never copies the site |
 | `install_skill` | Install the skill in a project, or replace a user copy installed another way |
 | `install_browser` | Download the headless Chromium the rendered checks use, once |
-| `audit_slop` | Design only: AI giveaways and kit drift |
+| `check_ai_slop` | Does a page, a whole site, or a screenshot look AI-made? Reports only the patterns measured to be far more common on AI-built sites (on 44 AI-built and 60 hand-made sites), what is broken for visitors, and how the Lounge would fix it. Any URL, file, HTML, or screenshot. `crawl: true` checks every page it can reach; for a site behind a sign-in, give `login_url`, `username` and `password` (asked of the person, used once in the local browser, never stored or shown) |
+| `audit_slop` | Design only: the Lounge's house rules and kit drift, for a page you are building |
 | `audit_search` | SEO, AEO, and GEO only |
 | `suggest_schema` | JSON-LD built only from facts on the page, with the missing fields listed |
 
 Every review tool takes `path` (a file, or a folder with `index.html`), `url` (live or localhost), or `html`. For a `path`, it reads `DESIGN.md` beside the page or above it to learn the locked theme, pairing, family, Free mode, and Named aesthetic. A Named aesthetic lifts the bans it lists.
 
-The server also offers three prompts, `design`, `review`, and `deslop`, and the method files as resources at `lounge://guide/<file>`.
+The server also offers four prompts, `design`, `review`, `deslop` and `is_it_slop`, and the method files as resources at `lounge://guide/<file>`.
 
 ## What it writes, and what leaves your machine
 
 - **The skill.** On start, it writes the skill to `~/.agents/skills/design-lounge` and links it into `~/.claude/skills`, `~/.cursor/skills`, and `~/.codex/skills` for the clients you have. A copy it did not make is never replaced. `DESIGN_LOUNGE_SKILL_INSTALL=off` turns this off. To remove it, delete those folders.
 - **Recent picks.** `record_pick` appends a line to `~/.design-lounge/history.jsonl`, so two sites you make do not come out alike. Nothing else reads it.
+- **Logins.** `check_ai_slop` with a login fills the sign-in form in the local browser and keeps the session in memory for that one check. The password is never written, logged, or returned.
 - **Cached images.** Theme boards and type specimens are cached in `~/.cache/design-lounge/boards`. Screenshots go to your temp folder, or to `out_dir`.
 - **The hosted endpoint** keeps nothing. Each request gets a fresh server, and the pages it reviews are fetched and dropped.
 - **The network.** A review fetches the page you name, its stylesheets, robots.txt, sitemap.xml, llms.txt, and the share image, from your machine. Google Fonts loads for type specimens. Thumbnails and demos are bundled; designlounge.live is asked only for one that is missing. Nothing is sent to Design Lounge, and there is no tracking.

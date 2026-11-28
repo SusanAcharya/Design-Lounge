@@ -13,23 +13,21 @@ import { auditSlop } from './slop.mjs';
 import { auditSearch } from './search.mjs';
 import { renderFindings } from './render-core.mjs';
 
-// Measured on 2026-11-28 with this code (scripts/check-calibration in the site repo): 44 AI-built sites (32 Lovable
+// The rates come from the calibration (scripts/check-calibration in the site repo): 44 AI-built sites (32 Lovable
 // builds, 9 v0 builds, 3 pages Claude wrote without the Lounge) and 60 hand-designed ones (product sites such as Stripe,
 // Linear, GOV.UK and Supabase, studios and portfolios, and 10 of Tailwind's own templates). Each pair is the percent of
-// AI-built and of hand-designed sites that showed the pattern; the fingerprint is counted from the page's code alone,
-// as if every site had its own domain. With these rules no hand-designed site reached "builder" or "many" (6 of 60 got
+// AI-built and of hand-designed sites that showed the pattern; builder host names were hidden, so the fingerprint is
+// counted from the page's code alone. With these rules no hand-designed site reached "builder" or "many" (6 of 60 got
 // "some"), and 39 of the 44 AI-built sites did. Run the calibration again before changing a rule or a number.
-export const CORPUS = { date: '2026-11-28', ai: 44, human: 60, caught: 39, falseAlarms: 0, someHuman: 6 };
-export const RATES = {
-  fingerprint: [80, 0],
-  'js-shell': [77, 5],
-  shadcn: [45, 5],
-  lucide: [66, 8],
-  'dash-density': [34, 10],
-  'star-rows': [9, 2],
-  'icon-tiles': [20, 5],
-  'tiny-labels': [18, 5],
-};
+import measured from './review-rates.mjs';
+
+export const CORPUS = { date: measured.date, ai: measured.ai, human: measured.human, caught: 39, falseAlarms: 0, someHuman: 6 };
+const GIVEAWAY_IDS = ['fingerprint', 'js-shell', 'shadcn', 'lucide', 'dash-density', 'star-rows', 'icon-tiles', 'tiny-labels'];
+export const RATES = Object.fromEntries(GIVEAWAY_IDS.map((id) => [id, measured.rates[id]]));
+/** Patterns people take for AI tells that the sample showed are not (more common, or as common, on hand-made sites). */
+export const NOT_SIGNS = ['dash', 'gradients', 'buzzwords', 'gradient-text', 'ai-purple', 'generic-cta', 'glass-everywhere', 'round-numbers', 'stock-phrases']
+  .filter((id) => measured.rates[id]).map((id) => ({ id, rate: measured.rates[id] }));
+export const MEASURED = measured;
 
 const NO_KIT = { locked: false, free: false, named: '' };
 const WEIGHT = { fail: 14, warn: 5, info: 0 };

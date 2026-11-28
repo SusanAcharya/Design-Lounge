@@ -1,4 +1,7 @@
-{
+// The rate of every review finding on the calibration sample: the percent of AI-built and of hand-made sites where
+// the review raised it. Written by scripts/check-calibration/measure.mjs --custom-domains --write. Do not edit by hand.
+// The website (/review, /ai-slop, the homepage), the site check and the check_ai_slop tool all read this one file.
+export default {
  "date": "2026-11-28",
  "ai": 44,
  "human": 60,
@@ -452,4 +455,4 @@
    47
   ]
  }
-}
+};

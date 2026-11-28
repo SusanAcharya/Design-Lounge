@@ -6,7 +6,7 @@ import { handleCheck } from './check.js';
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/mcp' || pathname === '/mcp') return handleMcp(request, env);
+    if (pathname === '/api/mcp' || pathname === '/mcp') return handleMcp(request, env, ctx);
     if (pathname === '/api/check' || pathname.startsWith('/api/check/')) return handleCheck(request, env, ctx);
     return env.ASSETS.fetch(request);
   },

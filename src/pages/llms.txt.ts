@@ -8,7 +8,7 @@ import { EASINGS, RECIPES } from '../data/motion';
 import { COLLECTIONS, SHELF_GROUPS } from '../data/collections';
 import { STARTS, SURFACES, MAP } from '../data/starts';
 import { SOURCES, studyPiece } from '../data/website-list';
-import measured from '../data/review-rates.json';
+import measured from '../../mcp/src/review-rates.mjs';
 
 export const GET: APIRoute = async ({ site }) => {
   const base = (site?.toString() || 'https://www.designlounge.live').replace(/\/$/, '');
@@ -35,6 +35,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- How to make a website that doesn't look like AI slop: ${base}/ai-slop`,
     `- Every rule the review checks, with its measured rates: ${base}/review`,
     `- Free AI slop checker for any URL: ${base}/check`,
+    `- In an agent with the Design Lounge MCP: ask "is example.com AI slop?" and it runs check_ai_slop on a URL, a whole site (signed in if you give it a login, locally), or a screenshot.`,
     ``,
     `## How to use this library (agents)`,
     `1. If the project already has a design system, keep it. Take structure and motion from piece briefs. Do not add a second palette.`,

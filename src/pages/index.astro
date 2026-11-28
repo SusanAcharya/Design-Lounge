@@ -11,7 +11,7 @@ import { AUTHOR } from '../lib/pieces';
 import { EXAMPLES, PAIRS, SOLO, exampleUrl } from '../data/examples';
 import { CALLS, tokensOf, typicalTokens, benchSummary, SHOWCASE, SHOWCASE_PINS, SUBJECTS, REVIEWS, BENCH_META } from '../data/benchmark';
 import { fontHref } from '../data/type';
-import measured from '../data/review-rates.json';
+import measured from '../../mcp/src/review-rates.mjs';
 import { ROWS, LOUNGE, RIVALS, CHECKED } from '../data/compare';
 import mcp from '../../mcp/package.json';
 
@@ -87,7 +87,7 @@ const k0 = { t: kitData.themes[0], p: kitData.pairings[0], f: kitData.families[0
 const kitStyle = `--k-bg:${k0.t.v.bg};--k-surface:${k0.t.v.surface};--k-ink:${k0.t.v.ink};--k-ink2:${k0.t.v.ink2};--k-line:${k0.t.v.line};--k-primary:${k0.t.v.primary};--k-primary-ink:${k0.t.v.primaryInk};--k-primary-soft:${k0.t.v.primarySoft};--k-secondary-soft:${k0.t.v.secondarySoft};--k-link:${k0.t.v.link};--k-display:${k0.p.display};--k-dw:${k0.p.dw};--k-text:${k0.p.text};--k-mono:${k0.p.mono};--k-r:${k0.f.r};--k-sh:${k0.f.shadow}`;
 
 // Does your site look like AI slop: six of the measured rules, three that separate AI-built sites and three that
-// do not. Numbers from src/data/review-rates.json, the same ones /review shows.
+// do not. Numbers from mcp/src/review-rates.mjs, the same ones /review shows.
 const mr = measured.rates as Record<string, [number, number]>;
 const slopRows = [
   { title: 'An AI builder’s mark in the code', v: mr.fingerprint, sign: true },

@@ -58,13 +58,14 @@ export async function renderChecks(page, { outDir, runAxe = true } = {}) {
     return { skipped: missing ? 'Chromium is not installed yet. Ask the person, then call install_browser (about 100 MB, once) and review again.' : `Chromium did not start (${String(e.message).split('\n')[0]}).` };
   }
   const F = [];
-  const frames = {}, shots = [], images = [], errors = [];
+  const frames = {}, shots = [], images = [], errors = [], pageErrors = [];
+  let renderedHtml = null;
   let axe = null;
   try {
     for (const [name, size] of Object.entries(FRAMES)) {
       const ctx = await browser.newContext({ viewport: size, reducedMotion: 'reduce', deviceScaleFactor: 1, isMobile: name === 'phone', hasTouch: name === 'phone' });
       const tab = await ctx.newPage();
-      tab.on('pageerror', (e) => errors.push(`${name}: ${String(e.message).split('\n')[0]}`));
+      tab.on('pageerror', (e) => { errors.push(`${name}: ${String(e.message).split('\n')[0]}`); if (name === 'web') pageErrors.push(String(e.message).split('\n')[0].slice(0, 200)); });
       tab.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push(`${name}: ${m.text().slice(0, 160)}`); });
       tab.on('response', (r) => { if (r.status() >= 400) errors.push(`${name}: ${r.status()} ${r.url().replace(/^http:\/\/127\.0\.0\.1:\d+/, '')}`); });
       tab.on('requestfailed', (r) => { if (!/favicon/.test(r.url())) errors.push(`${name}: ${r.failure()?.errorText || 'failed'} ${r.url().replace(/^http:\/\/127\.0\.0\.1:\d+/, '')}`); });
@@ -78,6 +79,8 @@ export async function renderChecks(page, { outDir, runAxe = true } = {}) {
       // A small JPEG of the same frame goes back inline, so the agent sees the page without opening a file.
       images.push({ frame: name, data: await tab.screenshot({ type: 'jpeg', quality: 70 }) });
       if (name === 'web') {
+        // The page as a person sees it, for check_ai_slop's giveaways (component kits, icon sets, builder marks).
+        renderedHtml = await tab.content().catch(() => null);
         const full = path.join(dir, `web-full-${size.width}.png`);
         await tab.screenshot({ path: full, fullPage: true, timeout: 15000 }).then(() => shots.push(full)).catch(() => {});
         if (runAxe) {
@@ -99,5 +102,5 @@ export async function renderChecks(page, { outDir, runAxe = true } = {}) {
   }
 
   F.push(...renderFindings(frames, axe, errors));
-  return { findings: F, frames, shots, images, dir, axe: Array.isArray(axe) ? axe.length : axe };
+  return { findings: F, frames, shots, images, dir, axe: Array.isArray(axe) ? axe.length : axe, axeList: Array.isArray(axe) ? axe : null, renderedHtml, pageErrors };
 }

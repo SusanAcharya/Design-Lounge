@@ -11,6 +11,7 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createServer, lib, VERSION } from '../mcp/src/tools.mjs';
 import { putBrief, hasBrief } from './fs-shim.js';
+import { checkUrl } from './check.js';
 
 const LOCAL = 'npx -y design-lounge-mcp@latest';
 const MAX_BODY = 64 * 1024;
@@ -33,7 +34,7 @@ function about() {
     name: 'Design Lounge MCP',
     version: VERSION,
     endpoint: 'POST this URL with MCP Streamable HTTP',
-    tools: 'The library: start_design, get_recipe, pick_direction, check_pick, get_theme, get_pairing, get_family, get_piece, search_pieces, browse_library, get_icons, search_wada, read_guide, name_number. Page reviews run in the local server.',
+    tools: 'The library: start_design, get_recipe, pick_direction, check_pick, get_theme, get_pairing, get_family, get_piece, search_pieces, browse_library, get_icons, search_wada, read_guide, name_number. check_ai_slop opens any URL in a browser and reports what reads as AI-made (the same free daily budget as designlounge.live/check). Full page reviews run in the local server.',
     limits: `${PER_MINUTE} calls a minute per address, ${MAX_BATCH} messages per batch`,
     library: lib.counts,
     connect: {
@@ -76,9 +77,10 @@ async function loadBriefs(messages, env) {
   }
 }
 
-/** One stateless MCP exchange: a fresh server and transport per request, as the SDK expects. */
-async function serve(request) {
-  const server = createServer({ hosted: true, reviews: false });
+/** One stateless MCP exchange: a fresh server and transport per request, as the SDK expects. check runs the site check
+ *  for check_ai_slop with this caller's address, so the connector shares /check's limits. */
+async function serve(request, check) {
+  const server = createServer({ hosted: true, reviews: false, check });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try { return await transport.handleRequest(request); }
@@ -114,7 +116,7 @@ async function warmUp() {
 }
 try { await warmUp(); } catch {}
 
-export async function handleMcp(request, env) {
+export async function handleMcp(request, env, ctx) {
   if (request.method === 'OPTIONS') return withCors(new Response(null, { status: 204 }));
   if (request.method === 'GET' && !/text\/event-stream/.test(request.headers.get('accept') || '')) return about();
   if (request.method !== 'POST') return rpcError('This endpoint is stateless: POST each request.', 405, { allow: 'GET, POST, OPTIONS' });
@@ -141,5 +143,7 @@ export async function handleMcp(request, env) {
 
   const headers = new Headers(request.headers);
   headers.delete('content-length');
-  return withCors(await serve(new Request(request.url, { method: 'POST', headers, body: raw })));
+  const origin = new URL(request.url).origin;
+  const check = async (u) => (await checkUrl(env, ctx, u, { request, origin })).body;
+  return withCors(await serve(new Request(request.url, { method: 'POST', headers, body: raw }), check));
 }

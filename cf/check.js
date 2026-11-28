@@ -145,44 +145,55 @@ export async function handleCheck(request, env, ctx) {
 
   const raw = await request.text();
   if (raw.length > 2000) return problem('too-large', 'Send only the address.', 413);
-  let body, target;
+  let body;
   try { body = JSON.parse(raw); } catch { return problem('bad-json', 'Send JSON: {"url": "example.com"}.', 400); }
-  try { target = normalize(body.url); } catch (e) { return problem('bad-url', e.message, 400); }
+  const { status, body: out } = await checkUrl(env, ctx, body.url, { again: Boolean(body.again), request, origin: url.origin });
+  return json(out, status, status === 429 || status === 503 ? { 'retry-after': '60' } : {});
+}
+
+/**
+ * One check with every limit applied, for /api/check and for the hosted MCP's check_ai_slop. Returns the HTTP status
+ * and the body: a report, a saved report, or { error, message }. The MCP caller counts against the same daily budget.
+ */
+export async function checkUrl(env, ctx, rawUrl, { again = false, request, origin }) {
+  if (!env.CHECKS || !env.BROWSER) return { status: 503, body: { error: 'not-ready', message: 'The site check is not set up on this server yet.' } };
+  let target;
+  try { target = normalize(rawUrl); } catch (e) { return { status: 400, body: { error: 'bad-url', message: e.message } }; }
   const key = keyOf(target);
 
   const saved = await env.CHECKS.get(`r:${key}`, 'json');
   const age = saved ? (Date.now() - Date.parse(saved.checkedAt)) / 1000 : Infinity;
-  if (saved && age < FRESH_S && !(body.again && age > AGAIN_AFTER_S)) return json({ ...saved, saved: true });
+  if (saved && age < FRESH_S && !(again && age > AGAIN_AFTER_S)) return { status: 200, body: { ...saved, saved: true } };
 
   const v = await visitor(request);
   if (env.CHECK_RATE) {
     const { success } = await env.CHECK_RATE.limit({ key: v.ip });
-    if (!success) return problem('slow-down', 'That is a lot of checks in a minute. Wait a moment and try again.', 429, { 'retry-after': '60' });
+    if (!success) return { status: 429, body: { error: 'slow-down', message: 'That is a lot of checks in a minute. Wait a moment and try again.' } };
   }
   const [used, mine] = await Promise.all([env.CHECKS.get(`b:${v.day}`), env.CHECKS.get(`v:${v.id}`)]);
-  if (Number(used || 0) >= DAILY_SECONDS) return problem('budget', 'Today\'s free checks are used up. They reset at midnight UTC. Meanwhile, run the same review on your own machine with the Design Lounge MCP.', 429);
-  if (Number(mine || 0) >= PER_VISITOR_DAY) return problem('visitor-limit', `You have run ${PER_VISITOR_DAY} checks today, the daily limit. Come back tomorrow, or run the review locally with the Design Lounge MCP.`, 429);
+  if (Number(used || 0) >= DAILY_SECONDS) return { status: 429, body: { error: 'budget', message: 'Today\'s free checks are used up. They reset at midnight UTC. Meanwhile, run the same review on your own machine with the Design Lounge MCP (npx -y design-lounge-mcp@latest).' } };
+  if (Number(mine || 0) >= PER_VISITOR_DAY) return { status: 429, body: { error: 'visitor-limit', message: `You have run ${PER_VISITOR_DAY} checks today, the daily limit. Come back tomorrow, or run the review locally with the Design Lounge MCP (npx -y design-lounge-mcp@latest).` } };
 
   const started = Date.now();
   let browser;
   try { browser = await puppeteer.launch(env.BROWSER); } catch (e) {
     const busy = /429|limit|concurren/i.test(String(e?.message));
-    return problem(busy ? 'busy' : 'browser', busy ? 'All the check\'s browsers are busy. Try again in a minute.' : 'The browser did not start. Try again in a minute.', 503, { 'retry-after': '60' });
+    return { status: 503, body: { error: busy ? 'busy' : 'browser', message: busy ? 'All the check\'s browsers are busy. Try again in a minute.' : 'The browser did not start. Try again in a minute.' } };
   }
   let report;
-  try { report = await runCheck(browser, target, url.origin, env); } catch (e) {
+  try { report = await runCheck(browser, target, origin, env); } catch (e) {
     const msg = String(e?.message || e);
     console.error('check failed', target, msg);
     report = { failed: true, message: /unreachable|ERR_NAME_NOT_RESOLVED|ERR_CONNECTION|net::/i.test(msg) ? `${new URL(target).hostname} did not answer. Check the address.` : 'The page did not finish loading in our browser.' };
   } finally { await browser.close().catch(() => {}); }
 
   const seconds = Math.ceil((Date.now() - started) / 1000);
-  const done = { ...report, url: target, requested: body.url, checkedAt: new Date().toISOString(), seconds };
+  const done = { ...report, url: target, requested: rawUrl, checkedAt: new Date().toISOString(), seconds };
   const writes = [
     env.CHECKS.put(`b:${v.day}`, String(Number(used || 0) + seconds), { expirationTtl: 2 * 86400 }),
     env.CHECKS.put(`v:${v.id}`, String(Number(mine || 0) + 1), { expirationTtl: 86400 }),
   ];
   if (!done.failed) writes.push(env.CHECKS.put(`r:${key}`, JSON.stringify(done), { expirationTtl: KEEP_S }));
   ctx.waitUntil(Promise.all(writes));
-  return json(done, done.failed ? 502 : 200);
+  return { status: done.failed ? 502 : 200, body: done };
 }

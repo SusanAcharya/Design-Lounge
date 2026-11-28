@@ -19,6 +19,10 @@ import { pieceAsset, imageContent } from './assets.mjs';
 import { themeBoard, pairingSpecimen } from './visual.mjs';
 import { ensureUserSkill, installProjectSkill } from './skill-install.mjs';
 import { measureUrl, readMeasure, readScreenshot, matchReference, formatMatch } from './reference.mjs';
+import { analyzePage } from './analyze.mjs';
+import { formatSlopCheck, formatSiteCheck, screenshotChecklist } from './slopcheck.mjs';
+import { crawlSite } from './crawl.mjs';
+import { samplePalette } from './palette.mjs';
 
 
 export const lib = new Library();
@@ -29,8 +33,10 @@ export const { version: VERSION } = JSON.parse(fs.readFileSync(new URL('../packa
  * reviews: false leaves out the page reviews (review_page, audit_slop, audit_search, suggest_schema), which read
  * other sites and cost the most CPU. The Cloudflare endpoint runs without them; the local server always has them.
  * skillLine says where the local server installed the skill.
+ * check(url) runs the site check for check_ai_slop on the hosted server, where pages open in Cloudflare's browser
+ * (cf/check.js). The local server opens them in its own Chromium.
  */
-export function createServer({ hosted = false, reviews = true, skillLine = '' } = {}) {
+export function createServer({ hosted = false, reviews = true, skillLine = '', check = null } = {}) {
   const LOCAL = 'npx -y design-lounge-mcp@latest';
   const INSTRUCTIONS = [
     `Design Lounge is the design library of Susan Acharya (${lib.site}): ${about(lib.counts.pieces)} piece briefs, ${about(lib.counts.themes)} themes, ${about(lib.counts.pairings)} type pairings, ${about(lib.counts.starts)} recipes with directions, icons, and Sanzo Wada's colour combinations. ${reviews ? 'It also reviews pages for AI giveaways and for SEO, AEO, and GEO.' : `Its page reviews, for AI giveaways and for SEO, AEO, and GEO, run in the local server (${LOCAL}).`}`,
@@ -39,6 +45,7 @@ export function createServer({ hosted = false, reviews = true, skillLine = '' } 
       ? `After you build or change a page, call review_page on the ${hosted ? 'URL (or its HTML)' : 'file or URL'}. Fix every fail${hosted ? '' : ', look at the frames it attaches,'} and run it again.${hosted ? '' : ' Before you finish a website, record_pick with status "finished".'}`
       : `After you build, check the page against the rules start_design returned. This server has no review_page: to review a page for AI giveaways and for SEO, AEO, and GEO, run the local server (${LOCAL}).`,
     hosted ? null : `When they show a site or a screenshot they like: match_reference first, then build from the kit it names. Match the feel, never copy the site.`,
+    reviews || check ? `When they ask whether a page, a site, or a screenshot looks AI-made, generic, or like AI slop: check_ai_slop. It reports only the patterns measured to be far more common on AI-built sites, and how the Lounge would fix them.` : null,
     reviews ? `To clean up an existing page: review_page (or audit_slop for design only, audit_search for search only), then fix in the order it lists. read_guide gives any section of the method.` : `read_guide gives any section of the method.`,
     `${hosted ? `This is the hosted server. It cannot read files on the person's machine, keep their history, or take screenshots. For those, and to install the skill, they can run it locally: ${LOCAL}.` : skillLine} ${hosted ? 'start_design returns the rules that must hold, and read_guide serves the rest of the method.' : 'If your client loads skills, it is already in your context: follow it. If not, start_design returns the rules that must hold, and read_guide serves the rest.'}`,
   ].filter(Boolean).join('\n\n');
@@ -422,6 +429,76 @@ export function createServer({ hosted = false, reviews = true, skillLine = '' } 
     return text(`${s.note}\nMissing: ${s.missing.join(', ') || 'none'}\n\n${s.jsonLd.map((b) => `<script type="application/ld+json">\n${JSON.stringify(b, null, 2)}\n</script>`).join('\n\n')}`);
   });
 
+  if (reviews || check) server.registerTool('check_ai_slop', {
+    title: 'Does it look AI-made?',
+    description: 'Check any page or screenshot for AI slop: whether it shows the patterns measured to be far more common on AI-built sites than on hand-made ones (an AI builder\'s mark, an empty page until JavaScript runs, default component kits and icons, icon-tile cards, star rows), what is broken for visitors, and how Design Lounge would fix it. Give a URL to any site, a local file, pasted HTML, or a screenshot. It never says a page was made by AI without a builder\'s mark. To hold a page you are building to the Lounge\'s own rules, use review_page.' + (hosted ? '' : ' With crawl: true it checks the whole site: it follows the site\'s own links (never sign-out links, never submitting a form) and gives a verdict for the site and for each page. For pages behind a sign-in, ask the person for a login and their permission first; it signs in once on this machine and is never stored, logged, or shown. Only crawl sites they own or may test.'),
+    inputSchema: {
+      url: z.string().optional().describe('Any public page, such as https://example.com'),
+      ...(hosted ? {} : { path: z.string().optional().describe('An HTML file or a folder with index.html'), html: z.string().max(2_000_000).optional().describe('Raw HTML') }),
+      ...(hosted ? {} : { image_path: z.string().optional().describe('A screenshot file (png, jpg, webp)') }),
+      ...(hosted ? {} : {
+        crawl: z.boolean().optional().describe('Check the whole site from url, following its own links'),
+        max_pages: z.number().int().min(1).max(25).optional().describe('Pages to check when crawling (default 8, at most 25)'),
+        login_url: z.string().optional().describe('The sign-in page, for a site behind a login. Ask the person first'),
+        username: z.string().optional(),
+        password: z.string().optional().describe('Used once to sign in on this machine. Never stored or shown'),
+        username_selector: z.string().optional(), password_selector: z.string().optional(), submit_selector: z.string().optional(),
+        basic_auth_username: z.string().optional().describe('For a staging site behind HTTP authentication'),
+        basic_auth_password: z.string().optional(),
+      }),
+      image: z.string().optional().describe('A screenshot as base64. Look at it yourself against the checklist this returns'),
+      mime_type: z.string().optional(),
+      images: z.boolean().optional().describe('Attach the desktop and phone frames (default true)'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  }, async (args) => {
+    // A screenshot: no code to read, so return the measured checklist and the colours, and the agent judges the image.
+    if (args.image_path || args.image) {
+      let palette = null;
+      if (!hosted) {
+        try {
+          const buf = args.image_path ? fs.readFileSync(args.image_path) : Buffer.from(args.image, 'base64');
+          const mime = args.mime_type || (/\.jpe?g$/i.test(args.image_path || '') ? 'image/jpeg' : /\.webp$/i.test(args.image_path || '') ? 'image/webp' : 'image/png');
+          palette = await samplePalette(buf, mime, { size: 480 });
+        } catch {}
+      }
+      return text(screenshotChecklist({ source: args.image_path || 'the screenshot', palette }));
+    }
+    const frames = (shots) => (args.images === false || !shots ? [] : shots);
+    if (hosted) {
+      if (!args.url) return fail('The hosted server checks a public URL or a screenshot. For a local file or pasted HTML, run the local server: npx -y design-lounge-mcp@latest');
+      const r = await check(args.url);
+      if (r.error) return fail(r.message);
+      if (r.failed) return fail(r.message);
+      const shots = r.shots ? [r.shots.web, r.shots.phone].filter(Boolean).map((data) => ({ type: 'image', data, mimeType: 'image/jpeg' })) : null;
+      if (r.blocked) return text(`# Does it look AI-made? ${r.url}\n\nThe site blocked the check's browser (it answered ${r.status}${r.title ? ` with "${r.title}"` : ''}), so there is nothing to report on the site itself. Ask the person for a screenshot and run check_ai_slop with it, or run the local server (npx -y design-lounge-mcp@latest) from their own machine.`, frames(shots));
+      return text(formatSlopCheck(r, { source: r.final || r.url, hosted: true }), frames(shots));
+    }
+    // The whole site, signed in when they gave a login. The password goes to the browser and nowhere else.
+    if (args.crawl || args.login_url) {
+      if (!args.url) return fail('Give the url to start from.');
+      const start = /^https?:\/\//.test(args.url) ? args.url : `https://${args.url}`;
+      const login = args.login_url ? { url: /^https?:\/\//.test(args.login_url) ? args.login_url : new URL(args.login_url, start).href, username: args.username, password: args.password || '', username_selector: args.username_selector, password_selector: args.password_selector, submit_selector: args.submit_selector } : null;
+      if (login && !login.password) return fail('A sign-in needs the password. Ask the person for it, with their permission to use it for this check.');
+      const basicAuth = args.basic_auth_username ? { username: args.basic_auth_username, password: args.basic_auth_password || '' } : null;
+      const result = await crawlSite({ start, maxPages: args.crawl ? (args.max_pages || 8) : 1, login, basicAuth });
+      if (result.error) return fail(result.error);
+      const shots = result.pages.flatMap((p, i) => [p.shot && imageContent(p.shot, 'image/jpeg'), i === 0 && p.phoneShot && imageContent(p.phoneShot, 'image/jpeg')]).filter(Boolean).slice(0, 4);
+      if (result.pages.length === 1) return text(formatSlopCheck(result.pages[0].report, { source: result.pages[0].url, note: result.signedIn ? 'Checked signed in.' : null }), frames(shots));
+      return text(formatSiteCheck(result), frames(shots));
+    }
+    let page;
+    try { page = await load(args); } catch (e) { return fail(e.message); }
+    const render = await renderChecks(page, {});
+    const report = await analyzePage({
+      url: page.kind === 'url' ? page.url : `file://${page.file || 'pasted.html'}`, status: page.status, ms: page.ms, headers: page.headers || {},
+      servedHtml: page.html, renderedHtml: render.renderedHtml || page.html, styles: page.styles, imageInfo: page.imageInfo || (async () => ({ ok: false })),
+      site: await siteFiles(page), frames: render.frames || {}, axe: render.axeList || null, pageErrors: render.pageErrors || [],
+    });
+    const note = render.skipped ? `Not opened in a browser: ${render.skipped} The code checks ran; the phone layout, contrast and rendered checks did not.` : null;
+    return text(formatSlopCheck(report, { source: page.label, note }), frames((render.images || []).map((i) => imageContent(i.data, 'image/jpeg'))));
+  });
+
   if (!hosted) server.registerTool('match_reference', {
     title: 'Match a reference site',
     description: 'They showed a site or a screenshot and want that feel. Measures its design language (colour roles, type, corners, shadows, density, hero shape, sections, motion) and returns the closest Lounge theme, pairing, family, and pieces per section, with what does not match. Matches the feel only: never copy the reference\'s logo, name, words, or photos. For a screenshot, also describe the type you see (`type`) and anything else you can tell (corners, shadows, sections).',
@@ -522,6 +599,14 @@ export function createServer({ hosted = false, reviews = true, skillLine = '' } 
     argsSchema: { target: z.string().describe('A file path or URL') },
   }, ({ target: t }) => ({
     messages: [{ role: 'user', content: { type: 'text', text: `Run audit_slop on ${t} with render=true. For each fail, fix it on the page: copy with their facts only, the kit's faces, colours, radius, and shadow, Lounge Icons for emoji. Do not invent clients, numbers, or quotes; where a fact is missing, write one line saying what is still to come. Run audit_slop again until it has no fails.` } }],
+  }));
+
+  if (reviews || check) server.registerPrompt('is_it_slop', {
+    title: 'Does it look AI-made?',
+    description: 'Check a URL, file, or screenshot for AI slop, then offer to fix it with Design Lounge',
+    argsSchema: { target: z.string().describe('A URL, a file path, or "the screenshot I pasted"') },
+  }, ({ target: t }) => ({
+    messages: [{ role: 'user', content: { type: 'text', text: `Is ${t} AI slop? Run check_ai_slop on it (for a screenshot, pass the image and judge it against the checklist it returns). Tell me what reads as AI-made, what is broken, and how Design Lounge would fix it, in plain words. Then ask if I want you to fix it.` } }],
   }));
 
   return server;

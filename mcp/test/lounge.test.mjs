@@ -252,7 +252,7 @@ test('the server lists its tools and answers over MCP', async () => {
   const client = await connect({ DESIGN_LOUNGE_HISTORY: path.join(os.tmpdir(), `lounge-none-${Date.now()}.jsonl`) });
   try {
     const { tools } = await client.listTools();
-    for (const name of ['start_design', 'pick_direction', 'check_pick', 'record_pick', 'search_pieces', 'get_piece', 'get_theme', 'review_page', 'audit_slop', 'audit_search', 'suggest_schema', 'install_skill', 'install_browser', 'match_reference']) {
+    for (const name of ['start_design', 'pick_direction', 'check_pick', 'record_pick', 'search_pieces', 'get_piece', 'get_theme', 'review_page', 'audit_slop', 'audit_search', 'suggest_schema', 'install_skill', 'install_browser', 'match_reference', 'check_ai_slop']) {
       assert.ok(tools.some((t) => t.name === name), name);
     }
     const theme = await client.callTool({ name: 'get_theme', arguments: { id: 'kiln' } });
@@ -267,7 +267,7 @@ test('the server lists its tools and answers over MCP', async () => {
     assert.ok(piece.content.some((c) => c.type === 'image' && c.mimeType === 'image/webp'));
     assert.ok(!piece.content[0].text.includes('Optional below this line.**\n\n'));
     const { prompts } = await client.listPrompts();
-    assert.deepEqual(prompts.map((p) => p.name).sort(), ['design', 'deslop', 'review']);
+    assert.deepEqual(prompts.map((p) => p.name).sort(), ['design', 'deslop', 'is_it_slop', 'review']);
     const { resources } = await client.listResources();
     assert.ok(resources.some((r) => r.uri === 'lounge://guide/practice.md'));
   } finally {
@@ -317,4 +317,70 @@ test('examples inside data-review-ignore do not count against the page', async (
   for (const id of ['gradient-text', 'ai-purple', 'buzzwords', 'dash', 'placeholder', 'emoji-icons', 'numbered-eyebrows']) assert.ok(!found.includes(id), id);
   const plain = await loadPage({ html: html.replace(' data-review-ignore aria-hidden="true"', '').replace('[data-review-ignore] ', '') });
   assert.ok(ids(auditSlop(plain, resolveKit(lib, plain), lib)).includes('placeholder'));
+});
+
+test('check_ai_slop: a page, a builder page, a screenshot, and the hosted server', async () => {
+  const { createServer } = await import('../src/tools.mjs');
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+  const open = async (opts) => { const server = createServer(opts); const [a, b] = InMemoryTransport.createLinkedPair(); await server.connect(a); const c = new Client({ name: 't', version: '0' }); await c.connect(b); return c; };
+  const local = await open({ hosted: false, reviews: true });
+  const words = (r) => r.content.filter((x) => x.type === 'text').map((x) => x.text).join('\n');
+  const hand = '<html lang="en"><head><title>Kettle and Fold, a momo counter in Patan</title></head><body><main><h1>Kettle and Fold</h1><p>A twelve-seat momo counter in Patan, open from seven in the morning until three.</p></main></body></html>';
+  let r = await local.callTool({ name: 'check_ai_slop', arguments: { html: hand, images: false } });
+  assert.match(words(r), /Few signs of AI generation/);
+  assert.doesNotMatch(words(r), /was made by AI\./);
+  r = await local.callTool({ name: 'check_ai_slop', arguments: { html: hand.replace('<main>', '<main data-lov-id="x">'), images: false } });
+  assert.match(words(r), /Built with Lovable/);
+  r = await local.callTool({ name: 'check_ai_slop', arguments: { image: 'aGVsbG8=' } });
+  assert.match(words(r), /Do not count these as signs of AI/);
+  await local.close();
+  // Hosted: the check runs in Cloudflare's browser (cf/check.js); here a stand-in returns a saved report.
+  const { analyzePage } = await import('../src/analyze.mjs');
+  const saved = await analyzePage({ url: 'https://kettleandfold.com/', status: 200, ms: 100, servedHtml: hand, renderedHtml: hand, read: async () => null, imageInfo: async () => ({ ok: false }), site: {}, frames: {}, axe: null });
+  const hosted = await open({ hosted: true, reviews: false, check: async (url) => ({ ...saved, url, shots: { web: 'aGVsbG8=' } }) });
+  r = await hosted.callTool({ name: 'check_ai_slop', arguments: { url: 'kettleandfold.com' } });
+  assert.match(words(r), /Few signs of AI generation/);
+  assert.ok(r.content.some((x) => x.type === 'image'));
+  r = await hosted.callTool({ name: 'check_ai_slop', arguments: { path: '/tmp/x.html' } });
+  assert.ok(r.isError || /local server/.test(words(r)));
+  const { tools } = await hosted.listTools();
+  assert.ok(tools.some((t) => t.name === 'check_ai_slop') && !tools.some((t) => t.name === 'review_page'));
+  await hosted.close();
+  // The colour sampler keeps one browser open for speed; close it so the test run can end.
+  await (await import('../src/palette.mjs')).closeSampler();
+});
+
+test('check_ai_slop crawls a site behind a sign-in, never signs out, and never shows the password', async () => {
+  const http = await import('node:http');
+  const visits = [];
+  const page = (body) => `<html lang="en"><head><title>Ledger app</title></head><body><header><nav><a href="/app">Home</a> <a href="/app/settings">Settings</a> <a href="/logout">Sign out</a></nav></header><main><h1>${body}</h1><p>Invoices for small accounting firms, sent and paid in one place.</p></main></body></html>`;
+  const server = http.createServer((req, res) => {
+    visits.push(req.url);
+    const signedIn = /session=ok/.test(req.headers.cookie || '');
+    if (req.url === '/login' && req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { const ok = /password=s3cret-pass/.test(b); res.writeHead(302, { location: ok ? '/app' : '/login', ...(ok ? { 'set-cookie': 'session=ok; Path=/' } : {}) }); res.end(); }); return; }
+    if (req.url === '/login') { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<html><body><form method="post" action="/login"><input name="email" type="email"><input name="password" type="password"><button>Sign in</button></form></body></html>'); return; }
+    if (req.url === '/logout') { res.writeHead(302, { location: '/login', 'set-cookie': 'session=; Max-Age=0; Path=/' }); res.end(); return; }
+    if (!signedIn) { res.writeHead(302, { location: '/login' }); res.end(); return; }
+    res.writeHead(200, { 'content-type': 'text/html' }); res.end(page(req.url === '/app/settings' ? 'Settings' : 'Your invoices'));
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { createServer } = await import('../src/tools.mjs');
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+  const mcp = createServer({ hosted: false, reviews: true }); const [a, b] = InMemoryTransport.createLinkedPair(); await mcp.connect(a);
+  const c = new Client({ name: 't', version: '0' }); await c.connect(b);
+  try {
+    const r = await c.callTool({ name: 'check_ai_slop', arguments: { url: `${base}/app`, crawl: true, max_pages: 5, login_url: `${base}/login`, username: 'me@firm.test', password: 's3cret-pass', images: false } });
+    const out = r.content.map((x) => x.text || '').join('\n');
+    assert.ok(!r.isError, out);
+    assert.match(out, /2 pages \(signed in\)/);
+    assert.match(out, /\/app\/settings/);
+    assert.doesNotMatch(out, /s3cret-pass/);
+    assert.ok(!visits.includes('/logout'), 'the crawl followed the sign-out link');
+    const bad = await c.callTool({ name: 'check_ai_slop', arguments: { url: `${base}/app`, crawl: true, login_url: `${base}/login`, username: 'me@firm.test', password: 'wrong', images: false } });
+    assert.equal(bad.isError, true);
+    assert.match(bad.content[0].text, /sign-in did not go through/);
+  } finally { await c.close(); server.close(); }
 });

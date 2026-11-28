@@ -46,11 +46,12 @@ console.log('human not few:', H.filter((r) => r.tier !== 'few').map((r) => `${r.
 console.log('AI few:', A.filter((r) => r.tier === 'few').map((r) => r.id).join(' '));
 for (const g of ['lounge', 'subject']) console.log(g, rows.filter((r) => r.group === g).map((r) => `${r.id}:${r.tier}`).join(' '));
 
-// --write: the rate of every finding, for the site's catalogue of rules (src/data/review-rates.json).
+// --write: the rate of every finding (mcp/src/review-rates.mjs), read by the website, the site check and check_ai_slop.
 if (process.argv.includes('--write')) {
   const all = [...new Set(rows.flatMap((r) => r.ids))].sort();
   const rate = (g, id) => Math.round((100 * g.filter((r) => r.ids.includes(id)).length) / g.length);
   const out = { date: new Date().toISOString().slice(0, 10), ai: A.length, human: H.length, rates: Object.fromEntries(all.map((id) => [id, [rate(A, id), rate(H, id)]])) };
-  fs.writeFileSync(path.resolve(here, '..', '..', 'src', 'data', 'review-rates.json'), JSON.stringify(out, null, 1) + '\n');
-  console.log(`wrote src/data/review-rates.json: ${all.length} rules`);
+  const head = '// The rate of every review finding on the calibration sample: the percent of AI-built and of hand-made sites where\n// the review raised it. Written by scripts/check-calibration/measure.mjs --custom-domains --write. Do not edit by hand.\n// The website (/review, /ai-slop, the homepage), the site check and the check_ai_slop tool all read this one file.\n';
+  fs.writeFileSync(path.resolve(here, '..', '..', 'mcp', 'src', 'review-rates.mjs'), `${head}export default ${JSON.stringify(out, null, 1)};\n`);
+  console.log(`wrote mcp/src/review-rates.mjs: ${all.length} rules`);
 }

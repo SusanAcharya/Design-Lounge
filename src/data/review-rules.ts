@@ -1,5 +1,5 @@
 // The rules the Design Lounge review checks, for the /review catalogue. Each rule's id is the finding id in
-// mcp/src (slop.mjs, render-core.mjs, search.mjs, analyze.mjs); its rate comes from src/data/review-rates.json,
+// mcp/src (slop.mjs, render-core.mjs, search.mjs, analyze.mjs); its rate comes from mcp/src/review-rates.mjs,
 // written by scripts/check-calibration/measure.mjs --custom-domains --write. Never type a rate in here.
 //
 // kind: sign   measured to be far more common on AI-built sites (the giveaways the site check shows)

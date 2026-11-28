@@ -1,10 +1,10 @@
 ---
 // The catalogue of what the Design Lounge review checks, with how often each rule turned up on AI-built and on
-// hand-made sites. Rules: src/data/review-rules.ts. Rates: src/data/review-rates.json (scripts/check-calibration).
+// hand-made sites. Rules: src/data/review-rules.ts. Rates: mcp/src/review-rates.mjs (scripts/check-calibration).
 // The examples on each card show bad patterns on purpose, so they sit in [data-review-ignore] and aria-hidden.
 import Base from '../layouts/Base.astro';
 import { RULES, KIND_TITLE, KIND_LEDE, type Kind, type Rule } from '../data/review-rules';
-import data from '../data/review-rates.json';
+import data from '../../mcp/src/review-rates.mjs';
 
 const rates = data.rates as Record<string, [number, number]>;
 const rateOf = (r: Rule) => rates[r.rate || r.id] ?? null;

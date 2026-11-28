@@ -1,10 +1,10 @@
 ---
 // How to make a website that does not look like AI slop. Written for the questions people ask search engines and
 // AI assistants, each answered in its first sentence, with the numbers from the review's calibration
-// (src/data/review-rates.json, scripts/check-calibration). The same questions go out as FAQPage data.
+// (mcp/src/review-rates.mjs, scripts/check-calibration). The same questions go out as FAQPage data.
 import Base from '../layouts/Base.astro';
 import { AUTHOR } from '../lib/pieces';
-import measured from '../data/review-rates.json';
+import measured from '../../mcp/src/review-rates.mjs';
 
 const r = measured.rates as Record<string, [number, number]>;
 const A = measured.ai, H = measured.human, N = A + H;
@@ -23,7 +23,7 @@ const qa = [
   { id: 'fix', q: 'How do I make my AI agent’s designs not look like slop?', a: 'Decide before the agent builds: lock one palette, one type pairing and one family of corners and buttons, build each part from a real design, use your own facts, and check the finished page.' },
   { id: 'shadcn', q: 'Does using shadcn/ui make a site look AI-made?', a: `Not by itself. Left at its defaults it was on ${r.shadcn[0]}% of the AI-built sites and ${r.shadcn[1]}% of the hand-made ones, because builders ship it untouched. Give it your own type, colour, radius and density and it reads as yours.` },
   { id: 'seo', q: 'Does AI slop hurt SEO and AI search?', a: `Often, yes. ${r['js-shell'][0]}% of the AI-built sites sent an empty page until JavaScript ran, and most AI crawlers read the HTML as served without running scripts, so they see nothing to quote. Render the text on the server or at build time.` },
-  { id: 'tool', q: 'Is there a free tool that checks a site for AI slop?', a: 'Yes. The Design Lounge site check opens any address at phone and desktop size and lists what reads as AI-made, what is broken and how to fix it. The same review runs inside your coding agent through the Design Lounge MCP.' },
+  { id: 'tool', q: 'Is there a free tool that checks a site for AI slop?', a: 'Yes. The Design Lounge site check opens any address at phone and desktop size and lists what reads as AI-made, what is broken and how to fix it. With the Design Lounge MCP, your coding agent runs the same check on a URL, a screenshot, or every page of your own site, signed in if it needs to be.' },
 ];
 const schema = [{
   '@type': 'Article',
