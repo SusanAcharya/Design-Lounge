@@ -5,7 +5,8 @@
 export function measure(frame) {
   const vw = innerWidth, vh = innerHeight;
   const doc = document.documentElement;
-  const visible = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.width > 0 && r.height > 0; };
+  // Examples shown on purpose ([data-review-ignore]) are not the page's own design: skip them, as slop.mjs does.
+  const visible = (el) => { if (el.closest('[data-review-ignore]')) return false; const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.width > 0 && r.height > 0; };
   const inFirst = (r) => r.top < vh && r.bottom > 0;
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[,/ ]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
   const sat = ({ r, g, b }) => { const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255; return mx === 0 ? 0 : (mx - mn) / mx; };

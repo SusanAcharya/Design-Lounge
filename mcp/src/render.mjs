@@ -84,7 +84,7 @@ export async function renderChecks(page, { outDir, runAxe = true } = {}) {
           try {
             await tab.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
             axe = await tab.evaluate(async () => {
-              const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] }, resultTypes: ['violations'] });
+              const r = await window.axe.run({ exclude: [['[data-review-ignore]']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] }, resultTypes: ['violations'] });
               return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
             });
           } catch (e) { axe = { error: String(e.message).split('\n')[0] }; }

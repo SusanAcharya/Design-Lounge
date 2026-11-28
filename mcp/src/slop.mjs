@@ -2,7 +2,7 @@
 // website.md, checked on the HTML and CSS. Each finding names the evidence and the fix. Judgment calls stay "warn".
 import fs from 'node:fs';
 import path from 'node:path';
-import { visibleText } from './html.mjs';
+import { visibleText, parseHtml } from './html.mjs';
 import { hexToRgb, rgbDistance } from './colour.mjs';
 
 const GENERIC_FONTS = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded', 'inherit', 'initial', 'unset', 'revert', 'emoji', 'math', '-apple-system', 'blinkmacsystemfont', 'apple color emoji', 'segoe ui emoji', 'segoe ui symbol', 'noto color emoji']);
@@ -205,13 +205,25 @@ function isLook(value, rule) {
 
 /* ---------- the audit ---------- */
 
+/**
+ * Examples shown on purpose, such as a catalogue of bad patterns, sit inside [data-review-ignore]. The design checks
+ * skip those elements and any CSS rule written for them. Search checks still read them: they are real text.
+ */
+const IGNORE = '[data-review-ignore]';
+function withoutIgnored(root) {
+  if (!root.querySelector(IGNORE)) return root;
+  const copy = parseHtml(root.toString());
+  for (const el of copy.querySelectorAll(IGNORE)) el.remove();
+  return copy;
+}
+
 export function auditSlop(page, kit, lib) {
   const F = [];
   const add = (level, area, id, title, evidence, fix, ref) => F.push({ level, area, id, title, evidence: uniq(evidence.filter(Boolean)).slice(0, 4).map((e) => clip(e)), fix, ref });
-  const root = page.root;
+  const root = withoutIgnored(page.root);
   const body = root.querySelector('body') || root;
   const text = visibleText(root);
-  const rules = cssRules(page.styles);
+  const rules = cssRules(page.styles).filter((r) => !r.selector.includes('data-review-ignore'));
   const named = (kit.named || '').toLowerCase();
   const lifted = (words) => words.some((w) => named.includes(w));
   const classes = root.querySelectorAll('[class]').map((el) => el.getAttribute('class')).join(' ');

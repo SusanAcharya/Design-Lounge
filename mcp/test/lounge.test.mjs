@@ -308,3 +308,13 @@ test('the public check: builder marks, an empty app shell, and a plain hand-made
   // Public fixes carry no Lounge-internal words.
   for (const f of [...hand.suggestions, ...hand.craft.findings, ...hand.search.findings, ...lov.suggestions]) assert.ok(!/--ink|Named aesthetic|get_theme|\.md ›/.test(f.fix), f.fix);
 });
+
+test('examples inside data-review-ignore do not count against the page', async () => {
+  const html = `<html><head><style>[data-review-ignore] .g { background: linear-gradient(90deg, #6366f1, #ec4899); -webkit-background-clip: text; background-clip: text; }</style></head><body><main><h1>Rules</h1>
+    <div data-review-ignore aria-hidden="true"><p class="g">Seamlessly elevate your robust workflow — lorem ipsum dolor sit amet.</p><span style="color:#8b5cf6">🚀</span><small>01 / Features</small><small>02 / Pricing</small></div></main></body></html>`;
+  const page = await loadPage({ html });
+  const found = ids(auditSlop(page, resolveKit(lib, page), lib));
+  for (const id of ['gradient-text', 'ai-purple', 'buzzwords', 'dash', 'placeholder', 'emoji-icons', 'numbered-eyebrows']) assert.ok(!found.includes(id), id);
+  const plain = await loadPage({ html: html.replace(' data-review-ignore aria-hidden="true"', '').replace('[data-review-ignore] ', '') });
+  assert.ok(ids(auditSlop(plain, resolveKit(lib, plain), lib)).includes('placeholder'));
+});

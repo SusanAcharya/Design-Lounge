@@ -30,7 +30,10 @@ for (const id of fs.readdirSync(DATA)) {
     read: async (href, from) => { try { return byUrl.get(new URL(href, from && /^https?:/.test(from) ? from : base).href) ?? null; } catch { return null; } },
     imageInfo: async () => ({ ok: true, size: { width: 1200, height: 630 } }), site, frames: m.frames, axe: Array.isArray(m.axe) ? m.axe : null, pageErrors: m.errors.page,
   });
-  rows.push({ id, group: m.group, tier: r.verdict.tier, points: r.verdict.points, giveaways: r.giveaways.map((g) => g.id), craft: r.craft.score, nSug: r.suggestions.length, passes: r.passes.length, search: r.search });
+  // Every finding the public report could show, as level:id. Serious accessibility errors count once, as a11y-serious.
+  const shown = [...r.craft.findings, ...r.suggestions, ...r.search.findings];
+  const ids = [...new Set([...r.giveaways.map((g) => g.id), ...shown.map((f) => f.id), ...(shown.some((f) => f.id.startsWith('axe-') && f.level === 'fail') ? ['a11y-serious'] : [])])];
+  rows.push({ id, group: m.group, tier: r.verdict.tier, points: r.verdict.points, giveaways: r.giveaways.map((g) => g.id), ids, craft: r.craft.score, nSug: r.suggestions.length, passes: r.passes.length, search: r.search });
 }
 fs.writeFileSync(path.join(here, NEUTRAL ? 'results-custom-domains.json' : 'results.json'), JSON.stringify(rows, null, 1));
 const H = rows.filter((r) => ['good', 'plain', 'tailwind'].includes(r.group)), A = rows.filter((r) => r.group.startsWith('ai'));
@@ -42,3 +45,12 @@ console.log('AI tiers', tiers(A)); console.log('human tiers', tiers(H));
 console.log('human not few:', H.filter((r) => r.tier !== 'few').map((r) => `${r.id}:${r.tier}:${r.points}`).join(' '));
 console.log('AI few:', A.filter((r) => r.tier === 'few').map((r) => r.id).join(' '));
 for (const g of ['lounge', 'subject']) console.log(g, rows.filter((r) => r.group === g).map((r) => `${r.id}:${r.tier}`).join(' '));
+
+// --write: the rate of every finding, for the site's catalogue of rules (src/data/review-rates.json).
+if (process.argv.includes('--write')) {
+  const all = [...new Set(rows.flatMap((r) => r.ids))].sort();
+  const rate = (g, id) => Math.round((100 * g.filter((r) => r.ids.includes(id)).length) / g.length);
+  const out = { date: new Date().toISOString().slice(0, 10), ai: A.length, human: H.length, rates: Object.fromEntries(all.map((id) => [id, [rate(A, id), rate(H, id)]])) };
+  fs.writeFileSync(path.resolve(here, '..', '..', 'src', 'data', 'review-rates.json'), JSON.stringify(out, null, 1) + '\n');
+  console.log(`wrote src/data/review-rates.json: ${all.length} rules`);
+}

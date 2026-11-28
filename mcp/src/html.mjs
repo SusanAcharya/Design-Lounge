@@ -64,7 +64,8 @@ export async function gatherStyles(page, read) {
       }
     }
   }
-  const inline = page.root.querySelectorAll('[style]').map((el) => el.getAttribute('style')).join(';\n');
+  // Inline styles inside [data-review-ignore] belong to examples shown on purpose (slop.mjs skips those).
+  const inline = page.root.querySelectorAll('[style]').filter((el) => !el.closest('[data-review-ignore]')).map((el) => el.getAttribute('style')).join(';\n');
   if (inline) styles.push({ source: 'style=""', text: `inline { ${inline} }` });
   return styles;
 }
