@@ -9,7 +9,9 @@ import { RECIPES } from '../data/motion';
 import { STARTS } from '../data/starts';
 import { AUTHOR } from '../lib/pieces';
 import { EXAMPLES, PAIRS, SOLO, exampleUrl } from '../data/examples';
-import { CALLS, tokensOf, typicalTokens, benchSummary, SHOWCASE, SUBJECTS, REVIEWS, BENCH_META } from '../data/benchmark';
+import { CALLS, tokensOf, typicalTokens, benchSummary, SHOWCASE, SHOWCASE_PINS, SUBJECTS, REVIEWS, BENCH_META } from '../data/benchmark';
+import { fontHref } from '../data/type';
+import measured from '../data/review-rates.json';
 import { ROWS, LOUNGE, RIVALS, CHECKED } from '../data/compare';
 import mcp from '../../mcp/package.json';
 
@@ -64,7 +66,42 @@ const wallCols = [
   ['hero-editorial-name-rotator', 'playable-product-hero', 'gym-membership-home', 'taped-photo-grid', 'hero-machined-part-breakout', 'brutalist-studio-home'],
 ].map((col) => col.filter((id) => byId.has(id)));
 const markText = { yes: 'Yes', no: 'No', part: 'In part' } as const;
+
+// Lock a kit: five themes, five pairings and four families from the library. Each pairing brings its own sample
+// lines from src/data/type.ts, so the page changes voice with it. Fonts load only for the pairing on screen.
+const kitThemes = ['paper-ink', 'lokta', 'cinder', 'fog-city', 'night-desk'].map((id) => THEMES.find((t) => t.id === id)!).filter(Boolean);
+const kitActions: Record<string, [string, string]> = { 'gallery-wall': ['See the work', 'Write to us'], lettera: ['Book a table', 'See the menu'], 'neo-grotesk-mono': ['Read the report', 'Download PDF'], 'industrial-label': ['Confirm load', 'Reroute'], devanagari: ['हिसाब हेर्नुहोस्', 'थप्नुहोस्'] };
+const kitPairings = Object.keys(kitActions).map((id) => PAIRINGS.find((p) => p.id === id)!).filter(Boolean);
+const kitFamilies = [
+  { id: 'editorial', name: 'Editorial', note: '2px, outline buttons', r: '2px', button: 'outline', shadow: 'none' },
+  { id: 'quiet', name: 'Quiet', note: '6px, solid buttons', r: '6px', button: 'solid', shadow: '0 10px 24px -16px rgba(0,0,0,.28)' },
+  { id: 'soft', name: 'Soft', note: '14px, soft buttons', r: '14px', button: 'soft', shadow: '0 12px 28px -16px rgba(0,0,0,.22)' },
+  { id: 'bold', name: 'Bold', note: '4px, offset shadow', r: '4px', button: 'solid', shadow: '4px 4px 0 var(--k-ink)' },
+];
+const kitData = {
+  themes: kitThemes.map((t) => ({ id: t.id, name: t.name, v: { bg: t.tokens.bg, surface: t.tokens.surface, ink: t.tokens.ink, ink2: t.tokens.ink2, line: t.tokens.line, primary: t.tokens.primary, primaryInk: t.tokens.primaryInk, primarySoft: t.tokens.primarySoft, secondarySoft: t.tokens.secondarySoft, link: t.tokens.link } })),
+  pairings: kitPairings.map((p) => ({ id: p.id, name: p.name, display: `"${p.display.family}", ${p.display.fallback}`, dw: p.display.weight, di: Boolean(p.display.italic), text: `"${p.text.family}", ${p.text.fallback}`, mono: p.mono ? `"${p.mono.family}", ${p.mono.fallback}` : 'ui-monospace, Menlo, monospace', href: fontHref([p.display.spec, p.text.spec, p.mono?.spec].filter((x): x is string => Boolean(x))), headline: p.headline, body: p.body, label: p.label, actions: kitActions[p.id] })),
+  families: kitFamilies,
+};
+const k0 = { t: kitData.themes[0], p: kitData.pairings[0], f: kitData.families[0] };
+const kitStyle = `--k-bg:${k0.t.v.bg};--k-surface:${k0.t.v.surface};--k-ink:${k0.t.v.ink};--k-ink2:${k0.t.v.ink2};--k-line:${k0.t.v.line};--k-primary:${k0.t.v.primary};--k-primary-ink:${k0.t.v.primaryInk};--k-primary-soft:${k0.t.v.primarySoft};--k-secondary-soft:${k0.t.v.secondarySoft};--k-link:${k0.t.v.link};--k-display:${k0.p.display};--k-dw:${k0.p.dw};--k-text:${k0.p.text};--k-mono:${k0.p.mono};--k-r:${k0.f.r};--k-sh:${k0.f.shadow}`;
+
+// Does your site look like AI slop: six of the measured rules, three that separate AI-built sites and three that
+// do not. Numbers from src/data/review-rates.json, the same ones /review shows.
+const mr = measured.rates as Record<string, [number, number]>;
+const slopRows = [
+  { title: 'An AI builder’s mark in the code', v: mr.fingerprint, sign: true },
+  { title: 'An empty page until JavaScript runs', v: mr['js-shell'], sign: true },
+  { title: 'The default Lucide icon set', v: mr.lucide, sign: true },
+  { title: 'Any em dash', v: mr.dash, sign: false },
+  { title: 'Gradients', v: mr.gradients, sign: false },
+  { title: 'Marketing buzzwords', v: mr.buzzwords, sign: false },
+];
+const measuredTotal = measured.ai + measured.human;
 const faq = [
+  { q: 'How do I make my website not look like AI slop?', a: `Give the agent decisions instead of letting it fall back on defaults: one palette, one type pairing and one family of corners and buttons, then real section designs to build from. Render the text on the server, show the product in the first screen, and check the finished page. Design Lounge does all of this through its MCP server and skill, then runs a review that lists what still reads as generated.` },
+  { q: 'How can you tell if a website was made with AI?', a: `Only a few signs are reliable. On ${measured.ai} AI-built and ${measured.human} hand-made sites, the patterns far more common on AI-built ones were an AI builder's mark in the code (${mr.fingerprint[0]}% against ${mr.fingerprint[1]}%), a page that is empty until JavaScript runs (${mr['js-shell'][0]}% against ${mr['js-shell'][1]}%), and default component and icon kits. Em dashes, gradients and buzzwords were more common on hand-made sites. Nobody can tell a careful AI page from a hand-made one for sure.` },
+  { q: 'Why do AI-built websites all look the same?', a: 'Because the agent falls back on the same defaults every time: the same component kit and icon set, a centred hero with two buttons, three icon cards, and copy that could fit any product. Locking a palette, a type pairing and a page plan from a real library before building is what makes the result look made for its subject.' },
   { q: 'What is Design Lounge?', a: `Design Lounge is a free UI design skill for AI coding agents, plus a library of ${about(all.length)} design ideas: website sections, app screens, components and motion. Each one has a live demo and a written brief that an agent can build from.` },
   { q: 'How do I add the UI design skill to my agent?', a: `Add the MCP server, which installs the skill too and adds tools that show your agent each piece and check the page it built. In Claude Code, run ${mcpCmd}. Cursor, Codex, VS Code and Claude Desktop take npx -y design-lounge-mcp@latest in their MCP settings, and Claude.ai or ChatGPT can add https://www.designlounge.live/api/mcp as a connector for the library tools. For the skill alone, run ${installCmd} in your project (it needs Node 22.20 or newer). Then ask for what you are making, such as a portfolio, a shop or a dashboard.` },
   { q: 'What does the skill do differently?', a: `It makes your agent design from a real library instead of its own defaults. For a product, it picks a theme, a font pairing, a radius and motion from the library, builds the screens from piece briefs, then opens the page and checks it for the usual signs of AI-made design. When you ask for spectacle, it builds one centrepiece made for your subject, with real light and depth, and holds the rest of the page to the same craft.` },
@@ -80,7 +117,7 @@ const faq = [
   { q: 'Who made Design Lounge?', a: `${AUTHOR.name}, a ${AUTHOR.role.toLowerCase()} based in ${AUTHOR.city}, Nepal.` },
 ];
 ---
-<Base rail={false} fullTitle="Design Lounge: a UI design skill and design ideas for AI agents" description={`A free UI design skill for Cursor, Claude Code and Codex, with ${about(all.length)} live design ideas: sections, app screens, palettes, font pairings and motion.`} faq={faq}>
+<Base rail={false} fullTitle="Design Lounge: UI design skill for AI agents, minus the slop" description={`A free UI design skill for Claude Code, Cursor and Codex that keeps AI-built sites from looking like AI slop, with ${about(all.length)} live designs to build from and a review that checks the result.`} faq={faq}>
   <section class="hero" aria-labelledby="hero-h">
     <div class="wall" role="img" aria-label={`A wall of ${about(all.length)} designs from the library: product pages, editorial sites, games, menus and dashboards`}>
       <div class="wall-plane">
@@ -114,7 +151,7 @@ const faq = [
     <div class="ba-grid">
       <div class="ba-copy">
         <h2 class="display h2" id="ba-h">One prompt, two builds.</h2>
-        <p class="ba-lede">The same request to the same model. With Design Lounge, the agent locked one palette, one font pairing and one page plan, built each part from a live piece, then checked its own page. Drag the line to compare.</p>
+        <p class="ba-lede">The same request to the same model. With Design Lounge, the agent locked one palette, one font pairing and one page plan, built each part from a live piece, then checked its own page. Drag the line to compare; the marks are what the review found on the build without it.</p>
         <blockquote class="ba-quote">“{show.prompt}”</blockquote>
         <div class="ba-sides">
           {showSides.map((s) => (
@@ -127,8 +164,20 @@ const faq = [
         </div>
       </div>
       <div class="ba-frame">
-        <div class="ba-stage" data-ba style="--pos: 50%">
+        <div class="ba-bar">
+          <span>review_page on both builds</span>
+          <button class="ba-switch" type="button" role="switch" aria-checked="true" data-review-switch><i aria-hidden="true"></i>Show the review</button>
+        </div>
+        <div class="ba-stage" data-ba data-review="on" style="--pos: 50%">
           <img class="ba-img" src={`/built/bench/${show.id}-without/cover.jpg`} alt={showSides[0].alt} width="1280" height="800" loading="lazy" decoding="async" />
+          <div class="ba-pins" aria-hidden="true">
+            {SHOWCASE_PINS.map((pin) => (
+              <>
+                {pin.boxes.map((b) => <i class="pin-box" style={`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`} />)}
+                <span class="pin" style={`left:${pin.at[0]}%;top:${pin.at[1]}%`}>{pin.label}</span>
+              </>
+            ))}
+          </div>
           <div class="ba-with">
             <img class="ba-img" src={`/built/bench/${show.id}-with/cover.jpg`} alt={showSides[1].alt} width="1280" height="800" loading="lazy" decoding="async" />
           </div>
@@ -146,6 +195,57 @@ const faq = [
       <div><dt class="fig num">{bench.judgeHigher} of {bench.judged}</dt><dd>Pairs where a blind design rating scored the Lounge build higher</dd></div>
     </dl>
     <p class="figs-more"><a class="textlink" href="/benchmark">How these were measured <span aria-hidden="true">→</span></a></p>
+  </section>
+
+  <section class="kit wrap" aria-labelledby="kit-h" data-kit>
+    <div class="block-head">
+      <h2 class="display h2" id="kit-h">Every build starts from a locked kit.</h2>
+      <p class="lede">One palette, one type pairing, one family of corners and buttons, all from the library. Change any of them and the page follows.</p>
+    </div>
+    <div class="kit-grid">
+      <div class="kit-ctrl">
+        <fieldset><legend>Palette</legend><div class="kit-opts">{kitData.themes.map((t, i) => <label class="kit-opt"><input type="radio" name="kit-theme" value={t.id} checked={i === 0} /><span><i class="sw" style={`background:${t.v.bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)`} /><i class="sw" style={`background:${t.v.primary}`} />{t.name}</span></label>)}</div></fieldset>
+        <fieldset><legend>Type</legend><div class="kit-opts">{kitData.pairings.map((pp, i) => <label class="kit-opt"><input type="radio" name="kit-pairing" value={pp.id} checked={i === 0} /><span>{pp.name}</span></label>)}</div></fieldset>
+        <fieldset><legend>Corners and buttons</legend><div class="kit-opts">{kitData.families.map((f, i) => <label class="kit-opt"><input type="radio" name="kit-family" value={f.id} checked={i === 0} /><span>{f.name}<small>{f.note}</small></span></label>)}</div></fieldset>
+        <p class="kit-lock" aria-live="polite">Locked: <a data-kit-theme href={`/themes/${k0.t.id}`}>{k0.t.name}</a>, <a data-kit-pairing href={`/type/${k0.p.id}`}>{k0.p.name}</a>, <span data-kit-family>{k0.f.name}</span></p>
+        <a class="textlink" href="/kit">Build your own kit <span aria-hidden="true">→</span></a>
+      </div>
+      {/* A sample of other kits on purpose, so the review does not count its faces as this page's (data-review-ignore). */}
+      <div class="kit-stage" data-kit-stage data-review-ignore data-button={k0.f.button} style={kitStyle}>
+        <div class="kit-page">
+          <div class="kit-nav"><b data-k="label">{k0.p.label}</b><span><i>Work</i><i>About</i></span></div>
+          <h3 data-k="headline">{k0.p.headline}</h3>
+          <p data-k="body">{k0.p.body}</p>
+          <div class="kit-btns"><span class="kb primary" data-k="a0">{k0.p.actions[0]}</span><span class="kb" data-k="a1">{k0.p.actions[1]}</span></div>
+          <div class="kit-card"><span class="kit-chip" data-k="label2">{k0.p.label}</span><span class="kit-num">2026</span><span class="kit-field">Your email</span></div>
+        </div>
+      </div>
+    </div>
+    <script is:inline type="application/json" id="kit-data" set:html={JSON.stringify(kitData).replace(/</g, '\\u003c')} />
+  </section>
+
+  <section class="slop wrap" aria-labelledby="slop-h">
+    <div class="slop-grid">
+      <div class="slop-copy">
+        <h2 class="display h2" id="slop-h">Does your site look like AI slop?</h2>
+        <p class="lede">Paste an address. We open it at phone and desktop size and show what reads as AI-made, what is broken, and how to make it look made on purpose.</p>
+        <form class="slop-form" action="/check" method="get">
+          <label class="sr-only" for="slop-url">Website address</label>
+          <input id="slop-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="yourwebsite.com" required />
+          <input type="hidden" name="run" value="1" />
+          <button type="submit">Check the site</button>
+        </form>
+        <p class="slop-note">Free, about 20 seconds, 5 checks a day.</p>
+      </div>
+      <figure class="slop-bars">
+        <figcaption>How often the review found it, on {measured.ai} AI-built and {measured.human} hand-made sites</figcaption>
+        <p class="slop-group">Signs of an AI-built site</p>
+        <ul>{slopRows.filter((r) => r.sign).map((r) => <li><span class="t">{r.title}</span><span class="b"><b><i style={`width:${r.v[0]}%`} /></b><em class="num">AI-built {r.v[0]}%</em></span><span class="b h"><b><i style={`width:${r.v[1]}%`} /></b><em class="num">Hand-made {r.v[1]}%</em></span></li>)}</ul>
+        <p class="slop-group">Not signs of AI</p>
+        <ul>{slopRows.filter((r) => !r.sign).map((r) => <li><span class="t">{r.title}</span><span class="b"><b><i style={`width:${r.v[0]}%`} /></b><em class="num">AI-built {r.v[0]}%</em></span><span class="b h"><b><i style={`width:${r.v[1]}%`} /></b><em class="num">Hand-made {r.v[1]}%</em></span></li>)}</ul>
+        <span class="slop-links"><a class="textlink" href="/review">Every rule we measured <span aria-hidden="true">→</span></a><a class="textlink" href="/ai-slop">How to avoid AI slop <span aria-hidden="true">→</span></a></span>
+      </figure>
+    </div>
   </section>
 
   <section class="built wrap" aria-labelledby="built-h">
@@ -280,6 +380,51 @@ const faq = [
 </Base>
 
 <script>
+  // The review switch: show or hide what review_page found, pinned where it found it.
+  for (const sw of document.querySelectorAll<HTMLButtonElement>('[data-review-switch]')) {
+    const stage = sw.closest('.ba-frame')?.querySelector<HTMLElement>('[data-ba]');
+    sw.addEventListener('click', () => {
+      const on = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(on));
+      if (stage) stage.dataset.review = on ? 'on' : 'off';
+    });
+  }
+
+  // Lock a kit: swap the theme's tokens, the pairing's faces and lines, and the family's corners on the sample page.
+  const kitRoot = document.querySelector<HTMLElement>('[data-kit]');
+  const kitJson = document.getElementById('kit-data');
+  if (kitRoot && kitJson) {
+    type KT = { id: string; name: string; v: Record<string, string> };
+    type KP = { id: string; name: string; display: string; dw: number; di: boolean; text: string; mono: string; href: string; headline: string; body: string; label: string; actions: [string, string] };
+    type KF = { id: string; name: string; r: string; button: string; shadow: string };
+    const data = JSON.parse(kitJson.textContent || '{}') as { themes: KT[]; pairings: KP[]; families: KF[] };
+    const stage = kitRoot.querySelector<HTMLElement>('[data-kit-stage]')!;
+    const loaded = new Set<string>();
+    const font = (href: string) => { if (loaded.has(href)) return; loaded.add(href); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); };
+    const pick = (name: string) => (kitRoot.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value || '');
+    const apply = () => {
+      const t = data.themes.find((x) => x.id === pick('kit-theme'))!;
+      const p = data.pairings.find((x) => x.id === pick('kit-pairing'))!;
+      const f = data.families.find((x) => x.id === pick('kit-family'))!;
+      font(p.href);
+      const v = t.v;
+      const vars: Record<string, string> = { bg: v.bg, surface: v.surface, ink: v.ink, ink2: v.ink2, line: v.line, primary: v.primary, 'primary-ink': v.primaryInk, 'primary-soft': v.primarySoft, 'secondary-soft': v.secondarySoft, link: v.link, display: p.display, dw: String(p.dw), text: p.text, mono: p.mono, r: f.r, sh: f.shadow };
+      for (const [k, val] of Object.entries(vars)) stage.style.setProperty(`--k-${k}`, val);
+      stage.style.setProperty('--k-di', p.di ? 'italic' : 'normal');
+      stage.dataset.button = f.button;
+      const set = (k: string, val: string) => { const el = stage.querySelector(`[data-k="${k}"]`); if (el) el.textContent = val; };
+      set('label', p.label); set('label2', p.label); set('headline', p.headline); set('body', p.body); set('a0', p.actions[0]); set('a1', p.actions[1]);
+      stage.lang = p.id === 'devanagari' ? 'ne' : 'en';
+      const th = kitRoot.querySelector<HTMLAnchorElement>('[data-kit-theme]')!, pa = kitRoot.querySelector<HTMLAnchorElement>('[data-kit-pairing]')!;
+      th.textContent = t.name; th.href = `/themes/${t.id}`; pa.textContent = p.name; pa.href = `/type/${p.id}`;
+      kitRoot.querySelector('[data-kit-family]')!.textContent = f.name;
+    };
+    kitRoot.addEventListener('change', apply);
+    // The first pairing's faces load when the section comes near, not with the page.
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); apply(); } }, { rootMargin: '400px' });
+    io.observe(kitRoot);
+  }
+
   // Before and after: the range input drives the split. The first time the stage comes into view it sweeps once
   // to show that it moves, unless the visitor prefers less motion or has already touched it.
   for (const stage of document.querySelectorAll<HTMLElement>('[data-ba]')) {
@@ -388,6 +533,79 @@ const faq = [
   .ba-tag { position: absolute; bottom: 12px; padding: 5px 9px; border-radius: var(--r); --tag-bg: rgba(12, 12, 14, .8); --tag-ink: #fafaf9; background: var(--tag-bg); color: var(--tag-ink); font-size: 12px; font-weight: 500; pointer-events: none; }
   .ba-tag.left { left: 12px; }
   .ba-tag.right { right: 12px; }
+
+  .ba-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line-2); background: var(--paper); font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+  .ba-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: var(--r); font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--ink); }
+  .ba-switch:hover { background: var(--paper-2); }
+  .ba-switch i { position: relative; width: 32px; height: 18px; border-radius: 9px; background: var(--line-2); transition: background-color var(--t-fast) var(--ease); }
+  .ba-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform var(--t-fast) var(--ease); }
+  .ba-switch[aria-checked="true"] i { background: var(--accent); }
+  .ba-switch[aria-checked="true"] i::after { transform: translateX(14px); }
+  .ba-pins { position: absolute; inset: 0; pointer-events: none; transition: opacity var(--t-med) var(--ease); }
+  .ba-stage[data-review="off"] .ba-pins { opacity: 0; }
+  .pin-box { position: absolute; border: 1.5px solid #e2561d; border-radius: 3px; background: rgba(226, 86, 29, .08); }
+  .pin { position: absolute; padding: 3px 7px; border-radius: 4px; background: #c2410c; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+
+  /* lock a kit */
+  .kit { padding-block: clamp(72px, 9vw, 128px); border-top: 1px solid var(--line); }
+  .kit-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
+  .kit-ctrl { display: flex; flex-direction: column; gap: 22px; }
+  .kit-ctrl fieldset { margin: 0; padding: 0; border: 0; }
+  .kit-ctrl legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 600; }
+  .kit-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .kit-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .kit-opt span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r); font-size: 15px; cursor: pointer; transition: border-color var(--t-fast), background-color var(--t-fast); }
+  .kit-opt span small { margin-left: 4px; font-size: 13px; color: var(--ink-3); }
+  .kit-opt span:hover { border-color: var(--ink-3); }
+  .kit-opt input:checked + span { border-color: var(--ink); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--ink); }
+  .kit-opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .kit-opt .sw { width: 14px; height: 14px; border-radius: 50%; margin-right: -4px; }
+  .kit-opt .sw + .sw { margin-right: 2px; }
+  .kit-lock { font-size: 15px; color: var(--ink-2); }
+  .kit-lock a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+  .kit-ctrl .textlink { align-self: flex-start; }
+  .kit-stage { padding: clamp(14px, 2.2vw, 28px); border-radius: var(--r-lg); background: var(--k-bg); color: var(--k-ink); border: 1px solid var(--line-2); transition: background-color var(--t-med) var(--ease), color var(--t-med) var(--ease); }
+  .kit-page { display: grid; gap: 16px; padding: clamp(18px, 2.6vw, 34px); border-radius: var(--k-r); background: var(--k-surface); border: 1px solid var(--k-line); box-shadow: var(--k-sh); font-family: var(--k-text); transition: border-radius var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease); }
+  .kit-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--k-line); font-size: 14px; }
+  .kit-nav b { font-family: var(--k-display); font-weight: var(--k-dw); font-style: var(--k-di); font-size: 17px; }
+  .kit-nav span { display: flex; gap: 16px; color: var(--k-ink2); }
+  .kit-nav i { font-style: normal; }
+  .kit-page h3 { font-family: var(--k-display); font-weight: var(--k-dw); font-style: var(--k-di); font-size: clamp(30px, 3.6vw, 50px); line-height: 1.02; letter-spacing: -0.02em; }
+  .kit-page p { max-width: 46ch; font-size: 16px; line-height: 1.6; color: var(--k-ink2); }
+  .kit-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .kb { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border-radius: var(--k-r); border: 1.5px solid var(--k-ink); color: var(--k-ink); font-size: 15px; font-weight: 600; }
+  .kit-stage[data-button="solid"] .kb.primary { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-primary-ink); }
+  .kit-stage[data-button="soft"] .kb { border-color: transparent; background: var(--k-secondary-soft); }
+  .kit-stage[data-button="soft"] .kb.primary { background: var(--k-primary-soft); color: var(--k-ink); }
+  .kit-stage[data-button="outline"] .kb.primary { border: 2px solid var(--k-primary); color: var(--k-ink); }
+  .kit-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: var(--k-r); background: var(--k-bg); border: 1px solid var(--k-line); }
+  .kit-chip { padding: 4px 10px; border-radius: var(--k-r); background: var(--k-secondary-soft); font-size: 13px; font-weight: 600; }
+  .kit-num { font-family: var(--k-mono); font-size: 22px; letter-spacing: -0.02em; }
+  .kit-field { flex: 1; min-width: 150px; padding: 10px 12px; border-radius: var(--k-r); border: 1px solid var(--k-line); background: var(--k-surface); font-size: 14px; color: var(--k-ink2); }
+
+  /* does your site look like AI slop */
+  .slop { padding-block: clamp(72px, 9vw, 128px); border-top: 1px solid var(--line); }
+  .slop-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+  .slop-copy { display: flex; flex-direction: column; gap: 18px; position: sticky; top: calc(var(--header-h) + 32px); }
+  .slop-copy .h2 { max-width: 14ch; }
+  .slop-form { display: flex; gap: 8px; padding: 6px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--paper); max-width: 560px; }
+  .slop-form:focus-within { border-color: var(--ink); }
+  .slop-form input[type="text"] { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 0; background: transparent; font: 400 16px/1 var(--mono); outline: none; }
+  .slop-form button { flex: none; height: 46px; padding: 0 20px; border-radius: var(--r); border: 1px solid var(--ink); color: var(--ink); font-size: 15px; font-weight: 600; }
+  .slop-form button:hover { background: var(--ink); color: var(--paper); }
+  .slop-note { font-size: 15px; color: var(--ink-2); }
+  .slop-bars { margin: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 6px; border-top: 1px solid var(--ink); }
+  .slop-bars figcaption { padding-top: 10px; font-size: 15px; color: var(--ink-2); }
+  .slop-group { margin-top: 10px; font-size: 15px; font-weight: 600; }
+  .slop-bars ul { display: grid; gap: 14px; }
+  .slop-bars li { display: grid; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .slop-bars .t { font-size: 16px; }
+  .slop-bars .b { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
+  .slop-bars .b b { display: block; height: 7px; border-radius: 4px; background: var(--paper-3); overflow: hidden; }
+  .slop-bars .b i { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
+  .slop-bars .b.h i { background: var(--ink-3); }
+  .slop-bars em { font-style: normal; font-size: 13px; color: var(--ink-2); text-align: right; }
+  .slop-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 6px; }
 
   .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--ink); }
   .figs > div { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px 0 0; }
@@ -510,6 +728,8 @@ const faq = [
     .built-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .faq { grid-template-columns: 1fr; }
     .faq-head { position: static; }
+    .kit-grid, .slop-grid { grid-template-columns: minmax(0, 1fr); }
+    .slop-copy { position: static; }
   }
   @media (max-width: 760px) {
     .bento { grid-template-columns: minmax(0, 1fr); }
@@ -529,6 +749,12 @@ const faq = [
     .ba-tag { bottom: 8px; padding: 4px 8px; font-size: 11px; }
     .ba-tag.left { left: 8px; }
     .ba-tag.right { right: 8px; }
+    .pin { padding: 2px 5px; font-size: 9.5px; }
+    .ba-bar > span { display: none; }
+    .ba-bar { justify-content: flex-end; }
+    .slop-form { flex-direction: column; }
+    .slop-form input[type="text"] { flex: none; }
+    .slop-bars .b { grid-template-columns: minmax(0, 1fr) 112px; }
   }
   @media (max-width: 560px) {
     .figs > div { padding-right: 12px; }

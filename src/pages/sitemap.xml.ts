@@ -16,6 +16,8 @@ export const GET: APIRoute = async ({ site }) => {
     '/examples/proof',
     '/benchmark',
     '/review',
+    '/check',
+    '/ai-slop',
     ...Object.keys(TYPE_META).map((k) => `/rooms/${k}`),
     ...Object.keys(PLATFORM_META).map((k) => `/platforms/${k}`),
     ...Object.keys(STYLE_META).map((k) => `/styles/${k}`),

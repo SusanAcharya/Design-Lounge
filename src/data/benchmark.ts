@@ -74,7 +74,7 @@ export const SHOWCASE = {
     '41 text elements below readable contrast',
     'Invents an FCA licence, SOC 2 and 99.98% uptime',
     'No share card, so a shared link shows no title or image',
-    'Eight tiny tracked labels and three filled buttons on the first screen',
+    'Eight tiny tracked labels and two filled buttons on the first screen',
   ],
   with: [
     'Every line of text readable',
@@ -83,6 +83,16 @@ export const SHOWCASE = {
     'The hero is the product: an invoice you can edit, with a change log',
   ],
 };
+
+/** Where review_page's findings sit on the without build's first screen, for the review switch on the homepage.
+ *  Measured 2026-11-28 on public/built/bench/ledgerly-without at 1440 × 900 (the size cover.jpg was taken at), with
+ *  the review's own label and button measurements and axe's colour-contrast rule. Boxes are percent of the frame.
+ *  The invented claims sit below the first screen, so they stay in SHOWCASE.without instead of a pin. */
+export const SHOWCASE_PINS = [
+  { id: 'labels', label: '8 tiny tracked labels', at: [11.1, 15.2], boxes: [[11.1, 19.7, 36.8, 1.6], [83.3, 21.6, 3.6, 3], [55.9, 31.1, 13, 2], [69.8, 31.1, 8.1, 2], [78.7, 31.1, 8.1, 2], [55.9, 38.3, 22.1, 3], [78, 38.3, 8.9, 3], [56.9, 69.7, 6.2, 1.3]] },
+  { id: 'buttons', label: '2 filled buttons compete', at: [11.1, 62.6], boxes: [[77.7, 1.6, 11.2, 4.4], [11.1, 68.4, 17.9, 5.3]] },
+  { id: 'faint', label: '41 lines too faint to read', at: [11.1, 75.4], boxes: [[11.1, 80, 12.3, 10.7], [23.4, 80, 12.3, 10.7], [35.6, 80, 12.3, 10.7], [55.9, 24.5, 19.1, 2.3], [77.4, 69.4, 8.5, 2], [58.1, 73.4, 6.4, 2.1], [58.1, 76.8, 6.4, 2.1], [58.1, 80.3, 6.4, 2.1], [58.1, 83.7, 6.4, 2.1], [58.1, 87.1, 6.4, 2.1], [58.1, 90.5, 6.4, 2.1]] },
+] as const;
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 

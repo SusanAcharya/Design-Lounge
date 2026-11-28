@@ -1,11 +1,11 @@
 ---
-// The site check. Hidden for now: noindex, not in the nav, the footer, or the sitemap.
+// The site check, public since the homepage redesign: in the header, the sitemap and the homepage.
 // The page posts to /api/check (cf/check.js), which opens the site in Cloudflare's browser and runs the Lounge's
 // review inside it (mcp/src/analyze.mjs). Everything the checked site says is escaped before it is shown.
 import Base from '../layouts/Base.astro';
 const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp@latest';
 ---
-<Base title="Check a site" description="Paste any address. Design Lounge opens it at phone and desktop size and shows what reads as AI-made, what is broken, and how to fix it." noindex rail={false} crumbs={[{ name: 'Check a site', href: '/check' }]}>
+<Base title="AI slop checker: does your site look AI-made?" description="Paste any address. Design Lounge opens it at phone and desktop size and shows what reads as AI slop, what is broken, and how to make it look made on purpose. Free." rail={false} crumbs={[{ name: 'Check a site', href: '/check' }]}>
   <section class="wrap ck" aria-labelledby="ck-h">
     <div class="ck-head">
       <h1 class="display ck-h" id="ck-h">Does your site look AI-made?</h1>
@@ -15,7 +15,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
         <input id="ck-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="yourwebsite.com" required />
         <button class="ck-go" type="submit" id="ck-go">Check the site</button>
       </form>
-      <p class="ck-note" id="ck-note">Free. About 20 seconds. The report is kept for 30 days at its own link.</p>
+      <p class="ck-note" id="ck-note">Free. About 20 seconds. The report is kept for 30 days at its own link. <a href="/review">What the check looks for</a>.</p>
     </div>
 
     <div class="ck-wait" id="ck-wait" hidden>
@@ -54,6 +54,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
   .ck-go:hover { opacity: .88; }
   .ck-go[disabled] { opacity: .5; cursor: progress; }
   .ck-note { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+  .ck-note a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
 
   .ck-wait { margin-top: 36px; max-width: 760px; }
   .ck-wait p { margin-top: 12px; font-size: 16px; color: var(--ink-2); }
@@ -128,6 +129,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
   }
   @media (max-width: 640px) {
     .ck-form { flex-direction: column; }
+    .ck-form input { flex: none; }
     .ck-go { height: 48px; }
     :global(.ck-shots) { grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; }
   }
@@ -226,9 +228,12 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
     if (el.closest('[data-again]') && !(el.closest('[data-again]') as HTMLButtonElement).disabled) check(input.value || new URLSearchParams(location.search).get('url') || '', true);
   });
 
-  // A shared link opens its saved report and never starts a browser on its own.
-  const shared = new URLSearchParams(location.search).get('url');
-  if (shared) {
+  // A shared link opens its saved report and never starts a browser on its own. The homepage form adds run=1:
+  // that is a person asking for a check, so it runs (and returns today's saved report if there is one).
+  const params = new URLSearchParams(location.search);
+  const shared = params.get('url');
+  if (shared && params.get('run') === '1') { input.value = shared; check(shared); }
+  else if (shared) {
     input.value = shared;
     fetch(`/api/check?url=${encodeURIComponent(shared)}`).then((r) => r.ok ? r.json() : null).then((d) => { if (d && d.verdict) render(d as Report); }).catch(() => {});
   }

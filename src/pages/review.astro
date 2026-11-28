@@ -44,7 +44,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const quoted = (t: string) => esc(t).replace(/“[^”]+”/g, (q) => `<span data-review-ignore>${q}</span>`);
 const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp@latest';
 ---
-<Base title="What reads as AI-made, measured" description={`Every rule the Design Lounge review checks, and how often each one turned up on ${data.ai} AI-built and ${data.human} hand-made sites. Most of the usual AI tells are just as common on sites people designed.`} rail={false} crumbs={[{ name: 'The review', href: '/review' }]}>
+<Base title="AI slop, measured: what reads as AI-made" description={`Every rule the Design Lounge review checks, and how often each one turned up on ${data.ai} AI-built and ${data.human} hand-made sites. Most of the usual AI tells are just as common on sites people designed.`} rail={false} crumbs={[{ name: 'The review', href: '/review' }]}>
   <div class="wrap rv">
     <header class="rv-head">
       <h1 class="display rv-h">What reads as <span class="nb">AI-made</span>, measured.</h1>
@@ -136,7 +136,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
         <section class="rv-how" aria-labelledby="how-h">
           <h2 id="how-h">How we measured</h2>
           <p>A browser opened each site at 1280 × 800 and 390 × 844, and the same review the Design Lounge MCP runs read the page as served and as rendered. A percentage is the share of sites where the review raised that rule. The AI-built group is {data.ai} sites: Lovable and v0 builds from their own galleries and pages an AI agent wrote without the Lounge. The hand-made group is {data.human}: product sites such as Stripe, Linear, GOV.UK and Supabase, studios and portfolios, and Tailwind’s own templates. Sites that blocked the browser were left out. Builder host names were hidden, so a builder could only be named from the page’s own code.</p>
-          <p>It is a sample, not a census, and a careful AI page can pass every check. <a href="https://github.com/SusanAcharya/Design-Lounge/tree/main/scripts/check-calibration">The sites and the scripts are on GitHub</a>, so anyone can run it again.</p>
+          <p>For what to do about it, read <a href="/ai-slop">how to make a website that doesn’t look like AI slop</a>, or <a href="/check">check a site</a>. It is a sample, not a census, and a careful AI page can pass every check. <a href="https://github.com/SusanAcharya/Design-Lounge/tree/main/scripts/check-calibration">The sites and the scripts are on GitHub</a>, so anyone can run it again.</p>
         </section>
       </div>
     </div>

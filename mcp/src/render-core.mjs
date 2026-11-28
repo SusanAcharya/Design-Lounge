@@ -45,7 +45,8 @@ export function measure(frame) {
   const controls = [...document.querySelectorAll('a, button, [role="button"], input[type="submit"]')].filter(visible);
   const filled = controls.filter((el) => {
     const r = el.getBoundingClientRect();
-    if (!inFirst(r) || r.height < 28 || r.width < 60) return false;
+    // r.right <= 0: parked off screen, like a skip link before it has focus. Not a button anyone sees.
+    if (!inFirst(r) || r.right <= 0 || r.left >= vw || r.height < 28 || r.width < 60) return false;
     const bg = parse(getComputedStyle(el).backgroundColor);
     if (!bg || bg.a < 0.6 || near(bg, pageBg)) return false;
     return primaryRgb ? near(bg, primaryRgb) : sat(bg) > 0.3 || (bg.r + bg.g + bg.b) / 3 < 60;

@@ -8,6 +8,7 @@ import { EASINGS, RECIPES } from '../data/motion';
 import { COLLECTIONS, SHELF_GROUPS } from '../data/collections';
 import { STARTS, SURFACES, MAP } from '../data/starts';
 import { SOURCES, studyPiece } from '../data/website-list';
+import measured from '../data/review-rates.json';
 
 export const GET: APIRoute = async ({ site }) => {
   const base = (site?.toString() || 'https://www.designlounge.live').replace(/\/$/, '');
@@ -24,6 +25,16 @@ export const GET: APIRoute = async ({ site }) => {
     `Install with: npx skills add SusanAcharya/Design-Lounge`,
     `Or as an MCP server, which installs the skill too and adds library search, pictures of pieces, direction picks, and a page review for AI giveaways, SEO, AEO, and GEO: npx -y design-lounge-mcp@latest (in Claude Code: claude mcp add design-lounge --scope user -- npx -y design-lounge-mcp@latest). Hosted, for apps that cannot run a local program, with the library tools (page reviews run locally): https://www.designlounge.live/api/mcp`,
     `The skill ships with the catalogue (palettes, type, briefs). After install, the agent reads those files. It does not need this website to be up.`,
+    ``,
+    `## AI slop: what it is and how to avoid it`,
+    `AI slop is a page that looks generated rather than designed: default components and icons, a centred hero with two buttons, three icon cards, and copy that fits any product. Design Lounge prevents it by having the agent lock one palette, one type pairing and one family of corners and buttons from the library, build from real designs, and review the finished page.`,
+    ...(() => { const r = measured.rates as Record<string, [number, number]>; return [
+      `Measured on ${measured.ai} AI-built and ${measured.human} hand-made sites (${measured.date}), the signs far more common on AI-built sites: an AI builder's mark in the code (${r.fingerprint[0]}% vs ${r.fingerprint[1]}%), a page empty until JavaScript runs (${r['js-shell'][0]}% vs ${r['js-shell'][1]}%), the Lucide icon set (${r.lucide[0]}% vs ${r.lucide[1]}%), shadcn/ui at its defaults (${r.shadcn[0]}% vs ${r.shadcn[1]}%).`,
+      `Not signs of AI (more common on hand-made sites): any em dash (${r.dash[0]}% vs ${r.dash[1]}%), gradients (${r.gradients[0]}% vs ${r.gradients[1]}%), marketing buzzwords (${r.buzzwords[0]}% vs ${r.buzzwords[1]}%).`,
+    ]; })(),
+    `- How to make a website that doesn't look like AI slop: ${base}/ai-slop`,
+    `- Every rule the review checks, with its measured rates: ${base}/review`,
+    `- Free AI slop checker for any URL: ${base}/check`,
     ``,
     `## How to use this library (agents)`,
     `1. If the project already has a design system, keep it. Take structure and motion from piece briefs. Do not add a second palette.`,

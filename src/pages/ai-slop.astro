@@ -1,0 +1,173 @@
+---
+// How to make a website that does not look like AI slop. Written for the questions people ask search engines and
+// AI assistants, each answered in its first sentence, with the numbers from the review's calibration
+// (src/data/review-rates.json, scripts/check-calibration). The same questions go out as FAQPage data.
+import Base from '../layouts/Base.astro';
+import { AUTHOR } from '../lib/pieces';
+import measured from '../data/review-rates.json';
+
+const r = measured.rates as Record<string, [number, number]>;
+const A = measured.ai, H = measured.human, N = A + H;
+const studied = new Date(measured.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp@latest';
+const bar = (label: string, v: [number, number]) => ({ label, v });
+const signs = [bar('An AI builder’s mark in the code', r.fingerprint), bar('A page that is empty until JavaScript runs', r['js-shell']), bar('The default Lucide icon set', r.lucide), bar('shadcn/ui left at its defaults', r.shadcn)];
+const myths = [bar('Any em dash', r.dash), bar('Gradients', r.gradients), bar('Marketing buzzwords', r.buzzwords), bar('The indigo-to-violet palette', r['ai-purple'])];
+
+// Each answer's first sentence stands on its own: it is what an answer engine quotes.
+const qa = [
+  { id: 'what', q: 'What is AI slop in web design?', a: 'AI slop is a page that looks generated rather than designed: the same component kit, the same centred hero with two buttons, three icon cards, a purple gradient and copy that could sit on any product. It is not that AI was used. It is that nobody made a decision.' },
+  { id: 'tell', q: 'How can you tell if a website was made with AI?', a: `Only a few signs are reliable. We ran the Design Lounge review on ${A} AI-built and ${H} hand-made sites, and the patterns far more common on AI-built ones were an AI builder’s mark in the code (${r.fingerprint[0]}% against ${r.fingerprint[1]}%), a page that is empty until JavaScript runs (${r['js-shell'][0]}% against ${r['js-shell'][1]}%), and component and icon kits left at their defaults.` },
+  { id: 'myths', q: 'Are em dashes, gradients and purple a sign of AI?', a: `No. In the same sample, any em dash turned up on ${r.dash[1]}% of hand-made sites and ${r.dash[0]}% of AI-built ones, and gradients on ${r.gradients[1]}% against ${r.gradients[0]}%. They can still make a page feel generic, but they prove nothing about how it was made.` },
+  { id: 'same', q: 'Why do AI-built websites all look the same?', a: 'Because the agent falls back on the same defaults every time it is not given a decision: the same kit, the same layout, the same safe colours and the same words. Two people asking for a bakery site get the same site.' },
+  { id: 'fix', q: 'How do I make my AI agent’s designs not look like slop?', a: 'Decide before the agent builds: lock one palette, one type pairing and one family of corners and buttons, build each part from a real design, use your own facts, and check the finished page.' },
+  { id: 'shadcn', q: 'Does using shadcn/ui make a site look AI-made?', a: `Not by itself. Left at its defaults it was on ${r.shadcn[0]}% of the AI-built sites and ${r.shadcn[1]}% of the hand-made ones, because builders ship it untouched. Give it your own type, colour, radius and density and it reads as yours.` },
+  { id: 'seo', q: 'Does AI slop hurt SEO and AI search?', a: `Often, yes. ${r['js-shell'][0]}% of the AI-built sites sent an empty page until JavaScript ran, and most AI crawlers read the HTML as served without running scripts, so they see nothing to quote. Render the text on the server or at build time.` },
+  { id: 'tool', q: 'Is there a free tool that checks a site for AI slop?', a: 'Yes. The Design Lounge site check opens any address at phone and desktop size and lists what reads as AI-made, what is broken and how to fix it. The same review runs inside your coding agent through the Design Lounge MCP.' },
+];
+const schema = [{
+  '@type': 'Article',
+  headline: 'How to make a website that doesn’t look like AI slop',
+  datePublished: '2026-11-28',
+  dateModified: measured.date,
+  author: { '@type': 'Person', name: AUTHOR.name, url: AUTHOR.site },
+  publisher: { '@type': 'Organization', name: 'Design Lounge', url: 'https://www.designlounge.live/' },
+  about: ['AI slop', 'AI-generated website design', 'web design'],
+  citation: 'https://www.designlounge.live/review',
+}];
+---
+<Base title="How to make a website that doesn’t look like AI slop" description={`What AI slop is, the signs that really separate AI-built sites from hand-made ones (measured on ${N} sites), and how to make an AI agent's designs look made on purpose.`} rail={false} ogType="article" faq={qa.map(({ q, a }) => ({ q, a }))} schema={schema} crumbs={[{ name: 'AI slop', href: '/ai-slop' }]}>
+  <article class="wrap sl">
+    <header class="sl-head">
+      <h1 class="display sl-h">How to make a website that doesn’t look like AI slop</h1>
+      <p class="sl-answer">Give your agent decisions instead of defaults: one palette, one type pairing, one family of corners and buttons, and real designs to build from. Then check the finished page for the few signs that actually give AI-built sites away.</p>
+      <p class="sl-meta">By {AUTHOR.name}. Numbers from {N} sites measured on {studied}.</p>
+    </header>
+
+    <div class="sl-body">
+      <nav class="sl-toc" aria-label="Questions on this page"><ul>{qa.map((x) => <li><a href={`#${x.id}`}>{x.q}</a></li>)}</ul></nav>
+      <div class="sl-main">
+        <section id="what" aria-labelledby="what-h"><h2 id="what-h">{qa[0].q}</h2><p class="lead">{qa[0].a}</p></section>
+
+        <section id="tell" aria-labelledby="tell-h">
+          <h2 id="tell-h">{qa[1].q}</h2>
+          <p class="lead">{qa[1].a}</p>
+          <figure class="sl-bars">
+            <figcaption>How often the review found it</figcaption>
+            <ul>{signs.map((b) => <li><span class="t">{b.label}</span><span class="b"><b><i style={`width:${b.v[0]}%`} /></b><em class="num">AI-built {b.v[0]}%</em></span><span class="b h"><b><i style={`width:${b.v[1]}%`} /></b><em class="num">Hand-made {b.v[1]}%</em></span></li>)}</ul>
+          </figure>
+          <p>A careful AI page can pass every one of these, and a person can make a page full of them. That is why the <a href="/check">site check</a> reports patterns, never a verdict that a site was or was not made with AI.</p>
+        </section>
+
+        <section id="myths" aria-labelledby="myths-h">
+          <h2 id="myths-h">{qa[2].q}</h2>
+          <p class="lead">{qa[2].a}</p>
+          <figure class="sl-bars">
+            <figcaption>The usual “AI tells”, measured</figcaption>
+            <ul>{myths.map((b) => <li><span class="t">{b.label}</span><span class="b"><b><i style={`width:${b.v[0]}%`} /></b><em class="num">AI-built {b.v[0]}%</em></span><span class="b h"><b><i style={`width:${b.v[1]}%`} /></b><em class="num">Hand-made {b.v[1]}%</em></span></li>)}</ul>
+          </figure>
+          <p>Every rule, with an example of each, is on <a href="/review">What reads as AI-made, measured</a>.</p>
+        </section>
+
+        <section id="same" aria-labelledby="same-h">
+          <h2 id="same-h">{qa[3].q}</h2>
+          <p class="lead">{qa[3].a}</p>
+          <p>The giveaway is not any single element. It is that nothing on the page could only belong to this product: the headline fits a competitor, the hero shows no product, and the palette, type and corners were never chosen.</p>
+        </section>
+
+        <section id="fix" aria-labelledby="fix-h">
+          <h2 id="fix-h">{qa[4].q}</h2>
+          <p class="lead">{qa[4].a}</p>
+          <ol class="sl-steps">
+            <li><b>Lock a palette.</b> One theme by the world of your subject, with its roles: background, surface, ink, one primary.</li>
+            <li><b>Lock a type pairing.</b> A face for headings and a face for reading, three with a monospace. Not the default.</li>
+            <li><b>Lock a family.</b> One corner radius, one button style and one shadow, used everywhere.</li>
+            <li><b>Build each part from a real design,</b> not from memory: the hero, the pricing, the footer.</li>
+            <li><b>Show the product in the first screen</b> and keep one filled button per screen.</li>
+            <li><b>Write with your own facts.</b> If a sentence still works with a competitor’s name in it, rewrite it.</li>
+            <li><b>Render the text on the server</b> so search engines and AI crawlers can read it.</li>
+            <li><b>Check the finished page</b> and fix what it finds.</li>
+          </ol>
+          <p>Design Lounge does the first four from a library of 600+ live designs, then runs the review on the result. In Claude Code:</p>
+          <span class="cmd">
+            <span class="prompt mono" aria-hidden="true">$</span>
+            <code id="sl-cmd">{mcpCmd}</code>
+            <button class="copy" type="button" data-copy="#sl-cmd"><span data-label>Copy</span></button>
+          </span>
+          <p class="sl-small"><a href="/agents">Cursor, Codex, VS Code and ChatGPT</a></p>
+        </section>
+
+        <section id="shadcn" aria-labelledby="shadcn-h"><h2 id="shadcn-h">{qa[5].q}</h2><p class="lead">{qa[5].a}</p></section>
+        <section id="seo" aria-labelledby="seo-h"><h2 id="seo-h">{qa[6].q}</h2><p class="lead">{qa[6].a}</p></section>
+
+        <section id="tool" aria-labelledby="tool-h">
+          <h2 id="tool-h">{qa[7].q}</h2>
+          <p class="lead">{qa[7].a}</p>
+          <form class="sl-form" action="/check" method="get">
+            <label class="sr-only" for="sl-url">Website address</label>
+            <input id="sl-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="yourwebsite.com" required />
+            <input type="hidden" name="run" value="1" />
+            <button type="submit">Check the site</button>
+          </form>
+        </section>
+
+        <section class="sl-how" aria-labelledby="how-h">
+          <h2 id="how-h">Where the numbers come from</h2>
+          <p>A browser opened each of the {N} sites at desktop and phone size and the Design Lounge review read the page as served and as rendered. The {A} AI-built sites are Lovable and v0 builds from their own galleries and pages an AI agent wrote without help; the {H} hand-made ones are product sites such as Stripe, Linear, GOV.UK and Supabase, studios, portfolios and Tailwind’s own templates. It is a sample, not a census. <a href="https://github.com/SusanAcharya/Design-Lounge/tree/main/scripts/check-calibration">The sites and scripts are on GitHub</a>.</p>
+        </section>
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .sl { padding-block: clamp(40px, 6vw, 72px) clamp(64px, 9vw, 112px); }
+  .sl-head { max-width: 860px; }
+  .sl-h { font-size: clamp(38px, 5.4vw, 70px); line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; }
+  .sl-answer { margin-top: 20px; max-width: 60ch; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; color: var(--ink); }
+  .sl-meta { margin-top: 14px; font-size: 15px; color: var(--ink-2); }
+  .sl-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); margin-top: clamp(44px, 6vw, 72px); }
+  .sl-toc ul { position: sticky; top: calc(var(--header-h) + 24px); display: grid; gap: 2px; border-left: 1px solid var(--line); }
+  .sl-toc a { display: flex; align-items: center; min-height: 44px; padding: 6px 14px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+  .sl-toc a:hover { color: var(--ink); }
+  .sl-main { max-width: 720px; display: grid; gap: clamp(44px, 5vw, 64px); }
+  .sl-main section { scroll-margin-top: calc(var(--header-h) + 16px); display: grid; gap: 14px; }
+  .sl-main h2 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.15; letter-spacing: -0.025em; }
+  .sl-main p { font-size: 17px; line-height: 1.65; color: var(--ink-2); }
+  .sl-main p.lead { color: var(--ink); font-size: 18px; }
+  .sl-main a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+  .sl-small { font-size: 15px !important; }
+  .sl-bars { margin: 4px 0 0; display: grid; gap: 12px; padding-top: 10px; border-top: 1px solid var(--ink); }
+  .sl-bars figcaption { font-size: 15px; color: var(--ink-2); }
+  .sl-bars ul { display: grid; gap: 12px; }
+  .sl-bars li { display: grid; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .sl-bars .t { font-size: 16px; }
+  .sl-bars .b { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
+  .sl-bars .b b { display: block; height: 7px; border-radius: 4px; background: var(--paper-3); overflow: hidden; }
+  .sl-bars .b i { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
+  .sl-bars .b.h i { background: var(--ink-3); }
+  .sl-bars em { font-style: normal; font-size: 13px; color: var(--ink-2); text-align: right; }
+  .sl-steps { list-style: decimal; padding-left: 22px; display: grid; gap: 10px; }
+  .sl-steps li { padding-left: 4px; font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+  .sl-steps b { color: var(--ink); font-weight: 600; }
+  .sl .cmd { display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 16px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--paper); }
+  .sl .cmd code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .sl .cmd .prompt { color: var(--accent-text); }
+  .sl .cmd .copy { flex: none; height: 44px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--line-2); font-size: 14px; font-weight: 500; }
+  .sl-form { display: flex; gap: 8px; padding: 6px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--paper); }
+  .sl-form:focus-within { border-color: var(--ink); }
+  .sl-form input[type="text"] { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 0; background: transparent; font: 400 16px/1 var(--mono); outline: none; }
+  .sl-form button { flex: none; height: 46px; padding: 0 20px; border-radius: var(--r); background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 600; }
+  .sl-how { padding-top: 24px; border-top: 1px solid var(--line); }
+  .sl-how h2 { font-size: 20px !important; }
+  .sl-how p { font-size: 15.5px !important; }
+  @media (max-width: 900px) {
+    .sl-body { grid-template-columns: minmax(0, 1fr); }
+    .sl-toc ul { position: static; }
+  }
+  @media (max-width: 600px) {
+    .sl-form { flex-direction: column; }
+    .sl-form input[type="text"] { flex: none; }
+    .sl-bars .b { grid-template-columns: minmax(0, 1fr) 112px; }
+  }
+</style>
