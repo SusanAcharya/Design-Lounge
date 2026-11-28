@@ -3,7 +3,7 @@
 //   AEO: answer engines (featured snippets, AI Overviews, voice) can lift a direct answer from it.
 //   GEO: generative engines (ChatGPT, Claude, Perplexity, Gemini) can reach it, read it without running JS, and name the entity.
 // Every check is one a person could verify by reading the page. Nothing here predicts a ranking.
-import { visibleText, readAsset, imageSize } from './source.mjs';
+import { visibleText } from './html.mjs';
 
 const clip = (s, n = 110) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const wordCount = (s) => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
@@ -142,9 +142,10 @@ export async function auditSearch(page, site) {
   if (missingOg.length) add(missingOg.includes('og:image') || missingOg.includes('og:title') ? 'fail' : 'warn', 'seo', 'open-graph', `Share card is missing ${missingOg.join(', ')}`, [], 'Add og:title, og:description, og:image (absolute URL, 1200 × 630), og:url, og:type. Links shared in chat apps and AI answers use these.');
   if (og.image) {
     if (!/^https?:\/\//.test(og.image) && page.kind === 'url') add('warn', 'seo', 'og-image', 'og:image is not an absolute URL', [og.image], 'Most scrapers need the full https URL.');
-    const buf = await readAsset(page, og.image, null, { bytes: true });
-    const size = buf ? imageSize(buf) : null;
-    if (!buf && page.kind !== 'html') add('fail', 'seo', 'og-image', 'og:image does not load', [og.image], 'Point it at a real 1200 × 630 PNG or JPEG.');
+    // page.imageInfo is the loader's: a fetch and a byte read locally, an <img> in the browser check.
+    const info = page.imageInfo ? await page.imageInfo(og.image) : { ok: false };
+    const size = info.ok ? info.size : null;
+    if (!info.ok && page.kind !== 'html') add('fail', 'seo', 'og-image', 'og:image does not load', [og.image], 'Point it at a real 1200 × 630 PNG or JPEG.');
     else if (size && (size.width !== 1200 || size.height !== 630)) add('warn', 'seo', 'og-image', `Share image is ${size.width} × ${size.height}`, [og.image], 'Make it exactly 1200 × 630: the wordmark and the headline on --bg, in the pairing (components.md › Logo and favicon).');
     facts.ogImage = size ? `${size.width}×${size.height} ${size.type}` : og.image;
   }

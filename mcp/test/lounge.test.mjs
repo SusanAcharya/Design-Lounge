@@ -8,7 +8,7 @@ import { Library } from '../src/library.mjs';
 import { nameNumber, checkPick, pickDirection, recordPick, readHistory, sites } from '../src/picks.mjs';
 import { readRequest } from '../src/route.mjs';
 import { loadPage, siteFiles, imageSize } from '../src/source.mjs';
-import { auditSlop, resolveKit, parseDesignMd } from '../src/slop.mjs';
+import { auditSlop, resolveKit, parseDesignMd, fontShorthandFamilies } from '../src/slop.mjs';
 import { auditSearch, parseRobots, robotsAllows, suggestSchema } from '../src/search.mjs';
 import { ensureUserSkill, installProjectSkill } from '../src/skill-install.mjs';
 import { connect } from './client.mjs';
@@ -127,6 +127,20 @@ test('kit drift: faces, colours, and shadow against the locked kit', async () =>
   const page = await loadPage({ html });
   const found = ids(auditSlop(page, resolveKit(lib, page, { theme: 'paper-ink', pairing: 'gallery-wall', family: 'editorial' }), lib));
   for (const id of ['off-pairing', 'off-theme', 'off-shadow', 'off-radius']) assert.ok(found.includes(id), `expected ${id}`);
+});
+
+test('the font shorthand gives its families, not the size glued to the first one', async () => {
+  assert.equal(fontShorthandFamilies('600 12px system-ui'), 'system-ui');
+  assert.equal(fontShorthandFamilies('700 50px/1.08 "Iowan Old Style","Charter",Georgia,serif'), '"Iowan Old Style","Charter",Georgia,serif');
+  assert.equal(fontShorthandFamilies('italic 700 clamp(2rem, 5vw, 4rem)/1 Inter, sans-serif'), 'Inter, sans-serif');
+  assert.equal(fontShorthandFamilies('16px / 1.5 "Familjen Grotesk", Arial'), '"Familjen Grotesk", Arial');
+  assert.equal(fontShorthandFamilies('small-caps bold large Futura !important'), 'Futura');
+  assert.equal(fontShorthandFamilies('inherit'), null);
+  // agents404.com: three faces, written through the shorthand with a weight in front.
+  const html = `<html><head><style>:root { --font-display: "Iowan Old Style", Georgia, serif; --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-mono: ui-monospace, Menlo, monospace; }
+    h1 { font: 700 50px/1.08 var(--font-display); } .a { font: 600 12px var(--font-text); } .b { font: 400 18px var(--font-text); } .c { font: 500 14px var(--font-mono); }</style></head><body></body></html>`;
+  const page = await loadPage({ html });
+  assert.ok(!ids(auditSlop(page, resolveKit(lib, page), lib)).includes('font-count'));
 });
 
 test('radius drift counts the radii written as numbers, not tokens or shapes', async () => {
@@ -272,4 +286,25 @@ test('search audit: nested entities, dated creative works, and statement heading
   const page = await loadPage({ html });
   const found = ids((await auditSearch(page, await siteFiles(page))).findings);
   for (const id of ['entity', 'author', 'date', 'faq-schema', 'answer-first']) assert.ok(!found.includes(id), `${id} should not fire`);
+});
+
+test('the public check: builder marks, an empty app shell, and a plain hand-made page', async () => {
+  const { analyzePage, verdictOf } = await import('../src/analyze.mjs');
+  const base = { status: 200, ms: 120, read: async () => null, imageInfo: async () => ({ ok: false }), site: {}, frames: {}, axe: null };
+  const plain = '<html lang="en"><head><title>Kettle and Fold, a momo counter in Patan</title></head><body><main><h1>Kettle and Fold</h1><p>A twelve-seat momo counter in Patan, open from seven in the morning until three, six days a week.</p></main></body></html>';
+  const hand = await analyzePage({ ...base, url: 'https://kettleandfold.com/', servedHtml: plain, renderedHtml: plain });
+  assert.equal(hand.verdict.tier, 'few');
+  assert.deepEqual(hand.giveaways, []);
+  const shell = '<html><head><title>App</title><script type="module" src="/assets/index.js"></script></head><body><div id="root"></div></body></html>';
+  const app = '<html><body><div id="root" data-lov-id="x"><h1 class="text-primary-foreground">Hi</h1><svg class="lucide lucide-star"></svg></div></body></html>';
+  const lov = await analyzePage({ ...base, url: 'https://my-own-domain.com/', servedHtml: shell, renderedHtml: app });
+  assert.equal(lov.verdict.tier, 'builder');
+  assert.ok(lov.giveaways.some((g) => g.id === 'js-shell') && lov.giveaways.some((g) => g.id === 'shadcn') && lov.giveaways.some((g) => g.id === 'lucide'));
+  const host = await analyzePage({ ...base, url: 'https://cosy-site.lovable.app/', servedHtml: plain, renderedHtml: plain });
+  assert.equal(host.verdict.label, 'Built with Lovable');
+  // Patterns without a builder mark: worded as patterns, by points.
+  assert.equal(verdictOf([{ id: 'js-shell', points: 2 }, { id: 'shadcn', points: 2 }, { id: 'lucide', points: 1.5 }]).tier, 'many');
+  assert.equal(verdictOf([{ id: 'shadcn', points: 2 }]).tier, 'some');
+  // Public fixes carry no Lounge-internal words.
+  for (const f of [...hand.suggestions, ...hand.craft.findings, ...hand.search.findings, ...lov.suggestions]) assert.ok(!/--ink|Named aesthetic|get_theme|\.md ›/.test(f.fix), f.fix);
 });

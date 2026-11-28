@@ -5,3 +5,7 @@ dist
 design-examples/
 .wrangler/
 cf/library.gen.js
+
+# The site check's calibration data: re-collected with scripts/check-calibration/collect.mjs
+scripts/check-calibration/data/
+scripts/check-calibration/results*.json

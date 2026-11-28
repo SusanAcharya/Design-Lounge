@@ -1,0 +1,235 @@
+---
+// The site check. Hidden for now: noindex, not in the nav, the footer, or the sitemap.
+// The page posts to /api/check (cf/check.js), which opens the site in Cloudflare's browser and runs the Lounge's
+// review inside it (mcp/src/analyze.mjs). Everything the checked site says is escaped before it is shown.
+import Base from '../layouts/Base.astro';
+const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp@latest';
+---
+<Base title="Check a site" description="Paste any address. Design Lounge opens it at phone and desktop size and shows what reads as AI-made, what is broken, and how to fix it." noindex rail={false} crumbs={[{ name: 'Check a site', href: '/check' }]}>
+  <section class="wrap ck" aria-labelledby="ck-h">
+    <div class="ck-head">
+      <h1 class="display ck-h" id="ck-h">Does your site look AI-made?</h1>
+      <p class="ck-lede">Paste an address. Our browser opens it at phone and desktop size and runs the review Design Lounge runs on its own builds: what reads as generated, what is broken, and how to fix each part.</p>
+      <form class="ck-form" id="ck-form" novalidate>
+        <label class="sr-only" for="ck-url">Website address</label>
+        <input id="ck-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="yourwebsite.com" required />
+        <button class="ck-go" type="submit" id="ck-go">Check the site</button>
+      </form>
+      <p class="ck-note" id="ck-note">Free. About 20 seconds. The report is kept for 30 days at its own link.</p>
+    </div>
+
+    <div class="ck-wait" id="ck-wait" hidden>
+      <span class="ck-bar" aria-hidden="true"><i></i></span>
+      <p role="status" id="ck-wait-text">Opening the site at phone size, then at desktop size. This takes 10 to 30 seconds.</p>
+    </div>
+
+    <div class="ck-error" id="ck-error" role="alert" hidden></div>
+    <div id="ck-out"></div>
+  </section>
+
+  <template id="ck-tail">
+    <section class="ck-fix" aria-labelledby="ck-fix-h">
+      <h2 class="ck-fix-h" id="ck-fix-h">Fix it with your agent</h2>
+      <p>Add the Design Lounge MCP. It installs the skill, gives your agent a locked palette, type pairing and real section designs to build from, and runs this same review on what it builds.</p>
+      <span class="cmd">
+        <span class="prompt mono" aria-hidden="true">$</span>
+        <code id="ck-cmd">{mcpCmd}</code>
+        <button class="copy" type="button" data-copy="#ck-cmd"><span data-label>Copy</span></button>
+      </span>
+      <p class="ck-ask">Then tell your agent: <q data-ask></q></p>
+      <p class="ck-fix-more"><a href="/agents">Cursor, Codex, VS Code and ChatGPT</a></p>
+    </section>
+  </template>
+</Base>
+
+<style>
+  .ck { padding-block: clamp(40px, 6vw, 72px) clamp(64px, 9vw, 120px); }
+  .ck-head { max-width: 760px; }
+  .ck-h { font-size: clamp(40px, 5.6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; }
+  .ck-lede { margin-top: 18px; font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 62ch; }
+  .ck-form { display: flex; gap: 8px; margin-top: 28px; padding: 6px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--paper); }
+  .ck-form:focus-within { border-color: var(--ink); }
+  .ck-form input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 0; background: transparent; color: var(--ink); font: 400 17px/1 var(--mono); outline: none; }
+  .ck-go { flex: none; height: 48px; padding: 0 22px; border-radius: var(--r); background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 600; }
+  .ck-go:hover { opacity: .88; }
+  .ck-go[disabled] { opacity: .5; cursor: progress; }
+  .ck-note { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+
+  .ck-wait { margin-top: 36px; max-width: 760px; }
+  .ck-wait p { margin-top: 12px; font-size: 16px; color: var(--ink-2); }
+  .ck-bar { display: block; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .ck-bar i { display: block; width: 30%; height: 100%; background: var(--ink); border-radius: 3px; animation: ck-slide 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite; }
+  @keyframes ck-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  @media (prefers-reduced-motion: reduce) { .ck-bar i { animation: none; width: 100%; opacity: .35; } }
+
+  .ck-error { margin-top: 32px; max-width: 760px; padding: 16px 18px; border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--r); font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--paper); }
+
+  :global(.ck-res) { margin-top: clamp(40px, 6vw, 64px); }
+  :global(.ck-top) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  :global(.ck-site) { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  :global(.ck-meta) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 15px; color: var(--ink-2); }
+  :global(.ck-meta button) { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+  :global(.ck-meta button[disabled]) { color: var(--ink-3); text-decoration: none; cursor: default; }
+
+  :global(.ck-shots) { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 16px; align-items: start; margin-top: 24px; }
+  :global(.ck-shots figure) { margin: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--paper-2); }
+  :global(.ck-shots img) { display: block; width: 100%; height: auto; }
+  :global(.ck-shots figcaption) { padding: 8px 12px; font-size: 14px; color: var(--ink-2); border-top: 1px solid var(--line); }
+
+  :global(.ck-verdict) { margin-top: 32px; padding: clamp(22px, 3vw, 32px); border-radius: var(--r-md); background: var(--paper-2); }
+  :global(.ck-verdict h2) { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; letter-spacing: -0.03em; }
+  :global(.ck-verdict > p) { margin-top: 12px; font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 64ch; }
+  :global(.ck-gv) { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+  :global(.ck-gv li) { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 8px 28px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+  :global(.ck-gv h3) { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  :global(.ck-gv p) { margin-top: 4px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+  :global(.ck-gv .fix) { color: var(--ink); }
+  :global(.ck-rate) { font-size: 14px; color: var(--ink-2); align-self: start; }
+  :global(.ck-rate span) { display: grid; grid-template-columns: 96px minmax(0, 1fr) 36px; align-items: center; gap: 8px; margin-top: 6px; }
+  :global(.ck-rate b) { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  :global(.ck-rate b i) { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+  :global(.ck-rate .h b i) { background: var(--ink-3); }
+  :global(.ck-rate em) { font-style: normal; text-align: right; font-family: var(--mono); font-size: 13px; }
+
+  :global(.ck-grid) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 48px); margin-top: 40px; }
+  :global(.ck-block h2) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+  :global(.ck-block h2 .num) { font-family: var(--mono); font-size: 16px; font-weight: 400; color: var(--ink-2); }
+  :global(.ck-block > p) { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+  :global(.ck-list) { list-style: none; margin: 0; padding: 0; }
+  :global(.ck-list li) { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  :global(.ck-list h3) { display: flex; gap: 10px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+  :global(.ck-list h3 .lv) { flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: var(--ink-3); }
+  :global(.ck-list h3 .lv.fail) { background: var(--accent); }
+  :global(.ck-list p) { margin-top: 6px; font-size: 16px; line-height: 1.55; color: var(--ink-2); padding-left: 18px; }
+  :global(.ck-list code) { display: block; margin: 6px 0 0 18px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+  :global(.ck-good li) { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.5; }
+  :global(.ck-good li::before) { content: ""; flex: none; width: 14px; height: 8px; margin-top: 6px; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(-45deg); }
+  :global(.ck-empty) { padding: 14px 0; font-size: 16px; color: var(--ink-2); }
+  :global(.ck-more) { margin-top: 12px; display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+  :global(.ck-search) { display: flex; gap: 24px; margin-top: 14px; }
+  :global(.ck-search div) { font-size: 14px; color: var(--ink-2); }
+  :global(.ck-search b) { display: block; font-family: var(--mono); font-size: 26px; font-weight: 400; color: var(--ink); }
+
+  :global(.ck-fix) { margin-top: clamp(48px, 7vw, 80px); padding: clamp(24px, 4vw, 40px); border-radius: var(--r-md); background: var(--band); color: var(--band-ink); }
+  :global(.ck-fix-h) { font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -0.03em; line-height: 1.05; }
+  :global(.ck-fix > p) { margin-top: 12px; font-size: 17px; line-height: 1.6; max-width: 62ch; }
+  :global(.ck-fix .cmd) { display: flex; align-items: center; gap: 10px; margin-top: 22px; max-width: 760px; padding: 7px 7px 7px 16px; border: 1px solid currentColor; border-radius: var(--r-md); }
+  :global(.ck-fix .cmd code) { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  :global(.ck-fix .cmd .copy) { flex: none; height: 44px; padding: 0 16px; border-radius: var(--r); border: 1px solid currentColor; color: inherit; font-size: 14px; font-weight: 500; }
+  :global(.ck-fix .ck-ask q) { font-family: var(--mono); font-size: 15px; }
+  :global(.ck-fix a) { color: inherit; display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+  :global(.ck-how) { margin-top: 32px; max-width: 72ch; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+  :global(.ck-how h2) { font-size: 17px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  :global(.ck-how p + p) { margin-top: 8px; }
+
+  @media (max-width: 860px) {
+    :global(.ck-grid) { grid-template-columns: minmax(0, 1fr); }
+    :global(.ck-gv li) { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .ck-form { flex-direction: column; }
+    .ck-go { height: 48px; }
+    :global(.ck-shots) { grid-template-columns: minmax(0, 1fr) 120px; gap: 10px; }
+  }
+</style>
+
+<script>
+  type Finding = { level: string; id: string; title: string; evidence?: string[]; fix?: string };
+  type Giveaway = { id: string; title: string; why: string; fix: string; evidence?: string[]; rate: [number, number] | null };
+  type Report = {
+    url: string; final?: string; checkedAt: string; saved?: boolean; blocked?: boolean; failed?: boolean; message?: string; status?: number; title?: string;
+    verdict: { tier: string; label: string; line: string }; giveaways: Giveaway[];
+    craft: { score: number; findings: Finding[] }; suggestions: Finding[];
+    search: { seo: number; aeo: number; geo: number; findings: Finding[] }; passes: string[];
+    shots?: { web?: string; phone?: string }; corpus: { ai: number; human: number; caught: number; date: string };
+  };
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
+  const form = $<HTMLFormElement>('#ck-form'), input = $<HTMLInputElement>('#ck-url'), go = $<HTMLButtonElement>('#ck-go');
+  const wait = $('#ck-wait'), errorBox = $('#ck-error'), out = $('#ck-out');
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const hostOf = (u: string) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return u; } };
+  const ago = (iso: string) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+
+  function showError(msg: string) { errorBox.textContent = msg; errorBox.hidden = false; }
+  function busy(on: boolean) { go.disabled = on; wait.hidden = !on; if (on) { errorBox.hidden = true; } }
+
+  const finding = (f: Finding) => `<li><h3><span class="lv ${f.level === 'fail' ? 'fail' : ''}" aria-hidden="true"></span><span>${esc(f.title)}</span></h3>${f.evidence?.length ? `<code>${f.evidence.slice(0, 2).map(esc).join(' · ')}</code>` : ''}${f.fix ? `<p>${esc(f.fix)}</p>` : ''}</li>`;
+  const list = (fs: Finding[], max: number, empty: string, id: string) => {
+    if (!fs.length) return `<p class="ck-empty">${esc(empty)}</p>`;
+    const head = fs.slice(0, max).map(finding).join('');
+    const rest = fs.slice(max).map(finding).join('');
+    return `<ul class="ck-list">${head}</ul>${rest ? `<ul class="ck-list" id="${id}" hidden>${rest}</ul><button class="ck-more" type="button" data-more="${id}">Show ${fs.length - max} more</button>` : ''}`;
+  };
+  const rate = (r: Giveaway['rate']) => r ? `<div class="ck-rate">How often we found it<span>AI-built <b><i style="width:${r[0]}%"></i></b><em>${r[0]}%</em></span><span class="h">Hand-made <b><i style="width:${r[1]}%"></i></b><em>${r[1]}%</em></span></div>` : '<div class="ck-rate"></div>';
+
+  function render(r: Report) {
+    const host = hostOf(r.final || r.url);
+    const fresh = (Date.now() - Date.parse(r.checkedAt)) / 1000 < 600;
+    const top = `<div class="ck-top"><p class="ck-site">${esc(host)}</p><div class="ck-meta"><span>Checked ${esc(ago(r.checkedAt))}</span><button type="button" data-share>Copy the link</button><button type="button" data-again ${fresh ? 'disabled title="You can check again 10 minutes after the last check"' : ''}>Check again</button></div></div>`;
+    const shots = r.shots ? `<div class="ck-shots">${r.shots.web ? `<figure><img src="data:image/jpeg;base64,${r.shots.web}" alt="${esc(host)} at 1280 by 800" width="1280" height="800" /><figcaption>Desktop, 1280 × 800</figcaption></figure>` : ''}${r.shots.phone ? `<figure><img src="data:image/jpeg;base64,${r.shots.phone}" alt="${esc(host)} on a phone, 390 by 844" width="390" height="844" /><figcaption>Phone, 390 × 844</figcaption></figure>` : ''}</div>` : '';
+    if (r.blocked) {
+      out.innerHTML = `<div class="ck-res">${top}${shots}<div class="ck-verdict"><h2>The site blocked our browser</h2><p>It answered ${esc(r.status || '')}${r.title ? ` with “${esc(r.title)}”` : ''}, the page sites show to automated visitors. A report on that page would say nothing about the site, so there is none. Run the review on your own machine with the Design Lounge MCP instead.</p></div></div>`;
+      out.append(tail(r)); return;
+    }
+    // The builder is the verdict's own heading, so it is not repeated as a row.
+    const rows = r.giveaways.filter((g) => !(g.id === 'fingerprint' && r.verdict.tier === 'builder'));
+    const gv = rows.length
+      ? `<ul class="ck-gv">${rows.map((g) => `<li><div><h3>${esc(g.title)}</h3><p>${esc(g.why)}</p><p class="fix">${esc(g.fix)}</p></div>${g.id === 'fingerprint' ? '<div class="ck-rate"></div>' : rate(g.rate)}</li>`).join('')}</ul>`
+      : '';
+    const s = r.search;
+    out.innerHTML = `<div class="ck-res">${top}${shots}
+      <div class="ck-verdict"><h2>${esc(r.verdict.label)}</h2><p>${esc(r.verdict.line)}</p>${gv}</div>
+      <div class="ck-grid">
+        <section class="ck-block" aria-labelledby="ck-craft"><h2 id="ck-craft">What is broken <span class="num">${r.craft.score}/100</span></h2><p>Problems for visitors whoever made the page: contrast, accessibility, the phone layout, motion and script errors.</p>${list(r.craft.findings, 5, 'Nothing broken that the checks can see.', 'ck-craft-more')}</section>
+        <section class="ck-block" aria-labelledby="ck-good"><h2 id="ck-good">What works</h2>${r.passes.length ? `<ul class="ck-list ck-good">${r.passes.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="ck-empty">Nothing measured passed outright.</p>'}</section>
+        <section class="ck-block" aria-labelledby="ck-sug"><h2 id="ck-sug">How Design Lounge would make it better</h2><p>The rules our own builds follow. They are taste, not proof of anything: plenty of great sites break some of them on purpose.</p>${list(r.suggestions, 6, 'Nothing to add. It already follows the Lounge’s rules.', 'ck-sug-more')}</section>
+        <section class="ck-block" aria-labelledby="ck-find"><h2 id="ck-find">Found by search and AI answers</h2><div class="ck-search"><div><b>${s.seo}</b>SEO</div><div><b>${s.aeo}</b>Answer engines</div><div><b>${s.geo}</b>AI search</div></div>${list(s.findings.filter((f) => f.level !== 'info'), 5, 'No problems found.', 'ck-find-more')}</section>
+      </div>
+      <div class="ck-how"><h2>How this check works</h2><p>The AI signs are only the patterns we measured to be far more common on AI-built sites. We ran this check on ${r.corpus.ai} sites made with AI builders and ${r.corpus.human} hand-designed ones (${esc(r.corpus.date)}): it called none of the hand-designed sites AI-built, and caught ${r.corpus.caught} of the ${r.corpus.ai} AI-built ones. A carefully made AI page can still pass, and nobody can tell for sure from the outside.</p><p>Every other note is a fact about the page (contrast, layout, search) or the Lounge's own taste, and says which.</p></div>
+    </div>`;
+    out.append(tail(r));
+  }
+
+  function tail(r: Report) {
+    const t = ($<HTMLTemplateElement>('#ck-tail')).content.cloneNode(true) as DocumentFragment;
+    const q = t.querySelector('[data-ask]');
+    if (q) q.textContent = `Run review_page on ${r.final || r.url} and fix every fail, keeping my content.`;
+    return t;
+  }
+
+  async function check(url: string, again = false) {
+    busy(true);
+    try {
+      const res = await fetch('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, again }) });
+      const data = await res.json().catch(() => ({ message: 'The check did not answer. Try again in a minute.' }));
+      if (!res.ok && !data.blocked) { showError(data.message || 'The check failed. Try again in a minute.'); return; }
+      if (data.failed) { showError(data.message); return; }
+      history.replaceState(null, '', `/check?url=${encodeURIComponent(data.url)}`);
+      render(data as Report);
+      out.querySelector('.ck-res')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    } catch { showError('The check did not answer. Check your connection and try again.'); }
+    finally { busy(false); }
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) { showError('Type a website address, such as example.com.'); input.focus(); return; } check(v); });
+  out.addEventListener('click', async (e) => {
+    const el = e.target as HTMLElement;
+    const more = el.closest('[data-more]') as HTMLElement | null;
+    if (more) { const box = document.getElementById(more.dataset.more!); if (box) { box.hidden = false; more.remove(); } }
+    const copy = el.closest('[data-copy]') as HTMLElement | null;
+    if (copy) {
+      const target = document.querySelector(copy.dataset.copy!);
+      try { await navigator.clipboard.writeText(target?.textContent || ''); const label = copy.querySelector('[data-label]'); if (label) { label.textContent = 'Copied'; setTimeout(() => { label.textContent = 'Copy'; }, 1600); } } catch {}
+    }
+    if (el.closest('[data-share]')) { try { await navigator.clipboard.writeText(location.href); (el.closest('[data-share]') as HTMLElement).textContent = 'Link copied'; } catch {} }
+    if (el.closest('[data-again]') && !(el.closest('[data-again]') as HTMLButtonElement).disabled) check(input.value || new URLSearchParams(location.search).get('url') || '', true);
+  });
+
+  // A shared link opens its saved report and never starts a browser on its own.
+  const shared = new URLSearchParams(location.search).get('url');
+  if (shared) {
+    input.value = shared;
+    fetch(`/api/check?url=${encodeURIComponent(shared)}`).then((r) => r.ok ? r.json() : null).then((d) => { if (d && d.verdict) render(d as Report); }).catch(() => {});
+  }
+</script>

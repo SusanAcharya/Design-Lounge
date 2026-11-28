@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/check-build.mjs && astro build --force && node cf/build-library.mjs",
+    "build": "node scripts/check-build.mjs && astro build --force && node cf/build-library.mjs && node cf/build-check.mjs",
     "check:build": "node scripts/check-build.mjs",
     "preview": "astro preview",
     "thumbs": "node scripts/thumbs.mjs",
@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.4",
+    "@cloudflare/puppeteer": "1.4.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "astro": "^7.4.2",
     "node-html-parser": "9.0.5",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "axe-core": "4.14.0",
+    "esbuild": "0.27.7",
     "js-tiktoken": "1.0.21",
     "playwright": "^1.55.0",
     "wait-on": "9.5.1"

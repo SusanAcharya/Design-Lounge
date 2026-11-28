@@ -1,0 +1,572 @@
+[
+ {
+  "id": "stripe",
+  "group": "good",
+  "url": "https://stripe.com/"
+ },
+ {
+  "id": "linear",
+  "group": "good",
+  "url": "https://linear.app/"
+ },
+ {
+  "id": "vercel",
+  "group": "good",
+  "url": "https://vercel.com/"
+ },
+ {
+  "id": "apple",
+  "group": "good",
+  "url": "https://www.apple.com/"
+ },
+ {
+  "id": "govuk",
+  "group": "good",
+  "url": "https://www.gov.uk/"
+ },
+ {
+  "id": "nytimes",
+  "group": "good",
+  "url": "https://www.nytimes.com/"
+ },
+ {
+  "id": "figma",
+  "group": "good",
+  "url": "https://www.figma.com/"
+ },
+ {
+  "id": "notion",
+  "group": "good",
+  "url": "https://www.notion.com/"
+ },
+ {
+  "id": "airbnb",
+  "group": "good",
+  "url": "https://www.airbnb.com/"
+ },
+ {
+  "id": "mailchimp",
+  "group": "good",
+  "url": "https://mailchimp.com/"
+ },
+ {
+  "id": "github",
+  "group": "good",
+  "url": "https://github.com/"
+ },
+ {
+  "id": "basecamp",
+  "group": "good",
+  "url": "https://basecamp.com/"
+ },
+ {
+  "id": "arena",
+  "group": "good",
+  "url": "https://www.are.na/"
+ },
+ {
+  "id": "bbc",
+  "group": "good",
+  "url": "https://www.bbc.co.uk/"
+ },
+ {
+  "id": "wikipedia",
+  "group": "good",
+  "url": "https://en.wikipedia.org/wiki/Main_Page"
+ },
+ {
+  "id": "mozilla",
+  "group": "good",
+  "url": "https://www.mozilla.org/en-US/"
+ },
+ {
+  "id": "raycast",
+  "group": "good",
+  "url": "https://www.raycast.com/"
+ },
+ {
+  "id": "things",
+  "group": "good",
+  "url": "https://culturedcode.com/things/"
+ },
+ {
+  "id": "panic",
+  "group": "good",
+  "url": "https://panic.com/"
+ },
+ {
+  "id": "stripepress",
+  "group": "good",
+  "url": "https://press.stripe.com/"
+ },
+ {
+  "id": "37signals",
+  "group": "good",
+  "url": "https://37signals.com/"
+ },
+ {
+  "id": "rauno",
+  "group": "good",
+  "url": "https://rauno.me/"
+ },
+ {
+  "id": "paco",
+  "group": "good",
+  "url": "https://paco.me/"
+ },
+ {
+  "id": "brittany",
+  "group": "good",
+  "url": "https://brittanychiang.com/"
+ },
+ {
+  "id": "pentagram",
+  "group": "good",
+  "url": "https://www.pentagram.com/"
+ },
+ {
+  "id": "newyorker",
+  "group": "good",
+  "url": "https://www.newyorker.com/"
+ },
+ {
+  "id": "plausible",
+  "group": "good",
+  "url": "https://plausible.io/"
+ },
+ {
+  "id": "yc",
+  "group": "good",
+  "url": "https://www.ycombinator.com/"
+ },
+ {
+  "id": "craigslist",
+  "group": "plain",
+  "url": "https://www.craigslist.org/about/sites"
+ },
+ {
+  "id": "supabase-com",
+  "group": "good",
+  "url": "https://supabase.com/"
+ },
+ {
+  "id": "cal-com",
+  "group": "good",
+  "url": "https://cal.com/"
+ },
+ {
+  "id": "resend-com",
+  "group": "good",
+  "url": "https://resend.com/"
+ },
+ {
+  "id": "posthog-com",
+  "group": "good",
+  "url": "https://posthog.com/"
+ },
+ {
+  "id": "tailwindcss-com",
+  "group": "good",
+  "url": "https://tailwindcss.com/"
+ },
+ {
+  "id": "clerk-com",
+  "group": "good",
+  "url": "https://clerk.com/"
+ },
+ {
+  "id": "railway-com",
+  "group": "good",
+  "url": "https://railway.com/"
+ },
+ {
+  "id": "fly-io",
+  "group": "good",
+  "url": "https://fly.io/"
+ },
+ {
+  "id": "sentry-io",
+  "group": "good",
+  "url": "https://sentry.io/welcome/"
+ },
+ {
+  "id": "loom-com",
+  "group": "good",
+  "url": "https://www.loom.com/"
+ },
+ {
+  "id": "intercom-com",
+  "group": "good",
+  "url": "https://www.intercom.com/"
+ },
+ {
+  "id": "webflow-com",
+  "group": "good",
+  "url": "https://webflow.com/"
+ },
+ {
+  "id": "dropbox-com",
+  "group": "good",
+  "url": "https://www.dropbox.com/"
+ },
+ {
+  "id": "slack-com",
+  "group": "good",
+  "url": "https://slack.com/"
+ },
+ {
+  "id": "zapier-com",
+  "group": "good",
+  "url": "https://zapier.com/"
+ },
+ {
+  "id": "shopify-com",
+  "group": "good",
+  "url": "https://www.shopify.com/"
+ },
+ {
+  "id": "airtable-com",
+  "group": "good",
+  "url": "https://www.airtable.com/"
+ },
+ {
+  "id": "calendly-com",
+  "group": "good",
+  "url": "https://calendly.com/"
+ },
+ {
+  "id": "duolingo-com",
+  "group": "good",
+  "url": "https://www.duolingo.com/"
+ },
+ {
+  "id": "substack-com",
+  "group": "good",
+  "url": "https://substack.com/"
+ },
+ {
+  "id": "squarespace-com",
+  "group": "good",
+  "url": "https://www.squarespace.com/"
+ },
+ {
+  "id": "framer-com",
+  "group": "good",
+  "url": "https://www.framer.com/"
+ },
+ {
+  "id": "patagonia-com",
+  "group": "good",
+  "url": "https://www.patagonia.com/home/"
+ },
+ {
+  "id": "aesop-com",
+  "group": "good",
+  "url": "https://www.aesop.com/"
+ },
+ {
+  "id": "ikea-com",
+  "group": "good",
+  "url": "https://www.ikea.com/us/en/"
+ },
+ {
+  "id": "salient-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://salient.tailwindui.com/"
+ },
+ {
+  "id": "pocket-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://pocket.tailwindui.com/"
+ },
+ {
+  "id": "transmit-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://transmit.tailwindui.com/"
+ },
+ {
+  "id": "keynote-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://keynote.tailwindui.com/"
+ },
+ {
+  "id": "studio-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://studio.tailwindui.com/"
+ },
+ {
+  "id": "spotlight-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://spotlight.tailwindui.com/"
+ },
+ {
+  "id": "protocol-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://protocol.tailwindui.com/"
+ },
+ {
+  "id": "commit-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://commit.tailwindui.com/"
+ },
+ {
+  "id": "syntax-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://syntax.tailwindui.com/"
+ },
+ {
+  "id": "primer-tailwindui-com",
+  "group": "tailwind",
+  "url": "https://primer.tailwindui.com/"
+ },
+ {
+  "id": "lov-ai-video-studio-landing-page",
+  "group": "ai-lovable",
+  "url": "https://ai-video-studio-landing-page.lovable.app/"
+ },
+ {
+  "id": "lov-aura-visuals-repo",
+  "group": "ai-lovable",
+  "url": "https://aura-visuals-repo.lovable.app/"
+ },
+ {
+  "id": "lov-car-dealership-website-460b5",
+  "group": "ai-lovable",
+  "url": "https://car-dealership-website-460b5bdb.lovable.app/"
+ },
+ {
+  "id": "lov-contemporary-photographer",
+  "group": "ai-lovable",
+  "url": "https://contemporary-photographer.lovable.app/"
+ },
+ {
+  "id": "lov-creative-director",
+  "group": "ai-lovable",
+  "url": "https://creative-director.lovable.app/"
+ },
+ {
+  "id": "lov-culinary-chronicle-personal-",
+  "group": "ai-lovable",
+  "url": "https://culinary-chronicle-personal-blog.lovable.app/"
+ },
+ {
+  "id": "lov-design-zenith-16",
+  "group": "ai-lovable",
+  "url": "https://design-zenith-16.lovable.app/"
+ },
+ {
+  "id": "lov-echo-kindness-lab",
+  "group": "ai-lovable",
+  "url": "https://echo-kindness-lab.lovable.app/"
+ },
+ {
+  "id": "lov-elegance-craft-kit",
+  "group": "ai-lovable",
+  "url": "https://elegance-craft-kit.lovable.app/"
+ },
+ {
+  "id": "lov-event-spark-2",
+  "group": "ai-lovable",
+  "url": "https://event-spark-2.lovable.app/"
+ },
+ {
+  "id": "lov-friendly-logic-beam",
+  "group": "ai-lovable",
+  "url": "https://friendly-logic-beam.lovable.app/"
+ },
+ {
+  "id": "lov-graphic-designer-05",
+  "group": "ai-lovable",
+  "url": "https://graphic-designer-05.lovable.app/"
+ },
+ {
+  "id": "lov-happy-hugs-handbook",
+  "group": "ai-lovable",
+  "url": "https://happy-hugs-handbook.lovable.app/"
+ },
+ {
+  "id": "lov-huggable-harmony-home",
+  "group": "ai-lovable",
+  "url": "https://huggable-harmony-home.lovable.app/"
+ },
+ {
+  "id": "lov-insight-flow-982",
+  "group": "ai-lovable",
+  "url": "https://insight-flow-982.lovable.app/"
+ },
+ {
+  "id": "lov-kind-bloom-box",
+  "group": "ai-lovable",
+  "url": "https://kind-bloom-box.lovable.app/"
+ },
+ {
+  "id": "lov-launch-waitlist-3d-51aed23f",
+  "group": "ai-lovable",
+  "url": "https://launch-waitlist-3d-51aed23f.lovable.app/"
+ },
+ {
+  "id": "lov-lovable-insights-splash",
+  "group": "ai-lovable",
+  "url": "https://lovable-insights-splash.lovable.app/"
+ },
+ {
+  "id": "lov-masonry-photographer",
+  "group": "ai-lovable",
+  "url": "https://masonry-photographer.lovable.app/"
+ },
+ {
+  "id": "lov-muse-scape-app",
+  "group": "ai-lovable",
+  "url": "https://muse-scape-app.lovable.app/"
+ },
+ {
+  "id": "lov-parallax-artist-portfolio-03",
+  "group": "ai-lovable",
+  "url": "https://parallax-artist-portfolio-037d6adf.lovable.app/"
+ },
+ {
+  "id": "lov-pixel-mate-engine",
+  "group": "ai-lovable",
+  "url": "https://pixel-mate-engine.lovable.app/"
+ },
+ {
+  "id": "lov-project-fetcher-pal",
+  "group": "ai-lovable",
+  "url": "https://project-fetcher-pal.lovable.app/"
+ },
+ {
+  "id": "lov-radiant-showcase-66",
+  "group": "ai-lovable",
+  "url": "https://radiant-showcase-66.lovable.app/"
+ },
+ {
+  "id": "lov-revio-landing-page-9f7ffd26",
+  "group": "ai-lovable",
+  "url": "https://revio-landing-page-9f7ffd26.lovable.app/"
+ },
+ {
+  "id": "lov-sensory-folio",
+  "group": "ai-lovable",
+  "url": "https://sensory-folio.lovable.app/"
+ },
+ {
+  "id": "lov-soft-hug-network",
+  "group": "ai-lovable",
+  "url": "https://soft-hug-network.lovable.app/"
+ },
+ {
+  "id": "lov-survey-builder-e19b203e",
+  "group": "ai-lovable",
+  "url": "https://survey-builder-e19b203e.lovable.app/"
+ },
+ {
+  "id": "lov-system-builder-site",
+  "group": "ai-lovable",
+  "url": "https://system-builder-site.lovable.app/"
+ },
+ {
+  "id": "lov-tranquil-treks-reserve",
+  "group": "ai-lovable",
+  "url": "https://tranquil-treks-reserve.lovable.app/"
+ },
+ {
+  "id": "lov-velvet-ruins-hub",
+  "group": "ai-lovable",
+  "url": "https://velvet-ruins-hub.lovable.app/"
+ },
+ {
+  "id": "lov-wagging-whiskers-haven",
+  "group": "ai-lovable",
+  "url": "https://wagging-whiskers-haven.lovable.app/"
+ },
+ {
+  "id": "crumb-without",
+  "group": "ai-bench",
+  "path": "public/built/bench/crumb-without/index.html"
+ },
+ {
+  "id": "fleet-without",
+  "group": "ai-bench",
+  "path": "public/built/bench/fleet-without/index.html"
+ },
+ {
+  "id": "ledgerly-without",
+  "group": "ai-bench",
+  "path": "public/built/bench/ledgerly-without/index.html"
+ },
+ {
+  "id": "crumb-with",
+  "group": "lounge",
+  "path": "public/built/bench/crumb-with/index.html"
+ },
+ {
+  "id": "fleet-with",
+  "group": "lounge",
+  "path": "public/built/bench/fleet-with/index.html"
+ },
+ {
+  "id": "ledgerly-with",
+  "group": "lounge",
+  "path": "public/built/bench/ledgerly-with/index.html"
+ },
+ {
+  "id": "lounge",
+  "group": "lounge",
+  "url": "https://www.designlounge.live/"
+ },
+ {
+  "id": "agents404",
+  "group": "subject",
+  "url": "https://agents404.com/"
+ },
+ {
+  "id": "v0-ai-chat-ui-weld",
+  "group": "ai-v0",
+  "url": "https://v0-ai-chat-ui-weld.vercel.app/"
+ },
+ {
+  "id": "v0-applestylescroll-momo",
+  "group": "ai-v0",
+  "url": "https://v0-applestylescroll-momo.vercel.app/"
+ },
+ {
+  "id": "v0-compute-11",
+  "group": "ai-v0",
+  "url": "https://v0-compute-11.vercel.app/"
+ },
+ {
+  "id": "v0-dashboard-ui-redesign-nine",
+  "group": "ai-v0",
+  "url": "https://v0-dashboard-ui-redesign-nine.vercel.app/"
+ },
+ {
+  "id": "v0-gigi-energy-drink-landing-p",
+  "group": "ai-v0",
+  "url": "https://v0-gigi-energy-drink-landing-page.vercel.app/"
+ },
+ {
+  "id": "v0-luxury-e-commerce-site-azur",
+  "group": "ai-v0",
+  "url": "https://v0-luxury-e-commerce-site-azure.vercel.app/"
+ },
+ {
+  "id": "v0-modern-agentic",
+  "group": "ai-v0",
+  "url": "https://v0-modern-agentic.vercel.app/"
+ },
+ {
+  "id": "v0-mono-six",
+  "group": "ai-v0",
+  "url": "https://v0-mono-six.vercel.app/"
+ },
+ {
+  "id": "v0-optimus-delta",
+  "group": "ai-v0",
+  "url": "https://v0-optimus-delta.vercel.app/"
+ },
+ {
+  "id": "v0-orbit-internal-app",
+  "group": "ai-v0",
+  "url": "https://v0-orbit-internal-app.vercel.app/"
+ }
+]

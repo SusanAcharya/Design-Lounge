@@ -1,5 +1,5 @@
 // Cloudflare Workers with static assets. The site is the built dist/ folder, served as files, and costs no Worker
-// requests. Only /api/mcp and /mcp run the Worker (cf/worker.js → cf/mcp.js), the hosted MCP.
+// requests. Only /api/mcp and /mcp (the hosted MCP, cf/mcp.js) and /api/check (the site check, cf/check.js) run the Worker.
 // public/_headers and public/_redirects are copied into dist/ and apply to the files.
 // `pnpm build` must run first: it builds dist/ and cf/library.gen.js (cf/build-library.mjs).
 {
@@ -13,7 +13,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/mcp", "/mcp"]
+    "run_worker_first": ["/api/mcp", "/mcp", "/api/check", "/api/check/*"]
   },
   // The MCP server reads the skill folder with node:fs and can open a browser for screenshots. In the Worker the
   // skill lives in memory (cf/fs-shim.js) and there is no browser (cf/stub.js).
@@ -28,7 +28,14 @@
   "vars": { "DESIGN_LOUNGE_SKILL": "/skill" },
   // 60 MCP calls a minute per IP, counted across Cloudflare's network.
   "ratelimits": [
-    { "name": "MCP_RATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
+    { "name": "MCP_RATE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    // The site check: 3 checks a minute per visitor. The daily limits live in CHECKS (cf/check.js).
+    { "name": "CHECK_RATE", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } }
   ],
+  // The site check opens pages in Cloudflare's browser. The free plan gives 10 minutes a day and 3 at once.
+  "browser": { "binding": "BROWSER" },
+  // Saved reports (30 days), the day's browser seconds, and each visitor's count for the day. No id: wrangler creates
+  // the namespace on the first deploy and keeps it linked (automatic provisioning, wrangler 4.45+).
+  "kv_namespaces": [{ "binding": "CHECKS" }],
   "observability": { "enabled": true }
 }

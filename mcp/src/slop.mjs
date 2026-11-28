@@ -2,8 +2,8 @@
 // website.md, checked on the HTML and CSS. Each finding names the evidence and the fix. Judgment calls stay "warn".
 import fs from 'node:fs';
 import path from 'node:path';
-import { visibleText } from './source.mjs';
-import { hexToRgb, rgbDistance } from './library.mjs';
+import { visibleText } from './html.mjs';
+import { hexToRgb, rgbDistance } from './colour.mjs';
 
 const GENERIC_FONTS = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded', 'inherit', 'initial', 'unset', 'revert', 'emoji', 'math', '-apple-system', 'blinkmacsystemfont', 'apple color emoji', 'segoe ui emoji', 'segoe ui symbol', 'noto color emoji']);
 // Fallbacks a pairing file lists after its faces. They are not a fourth family.
@@ -80,6 +80,33 @@ export function fontFamilies(value) {
   return value.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '').trim()).filter(Boolean);
 }
 
+/**
+ * The family list in a `font` shorthand: everything after the size (and its /line-height). The size is the token
+ * with a unit, a size function, or a size keyword; a bare number before it is the weight, not the size, so
+ * `600 12px system-ui` is system-ui. Returns null when there is no size (a system font keyword, an unresolved var).
+ */
+export function fontShorthandFamilies(value) {
+  const tokens = [];
+  let cur = '', depth = 0, quote = '';
+  for (const ch of String(value).replace(/!important\s*$/i, '').trim()) {
+    if (quote) { cur += ch; if (ch === quote) quote = ''; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === '(') depth++;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if (/\s/.test(ch) && !depth) { if (cur) tokens.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  if (cur) tokens.push(cur);
+  const isSize = (t) => /^(?:calc|clamp|min|max)\(/i.test(t) || /^(?:\d*\.?\d+(?:px|r?em|%|pt|pc|vw|vh|vmin|vmax|svh|lvh|dvh|ex|ch|cap|lh|rlh|q|mm|cm|in)|(?:xx?-|xxx-)?(?:small|large)|medium|smaller|larger|math)(?:$|\/)/i.test(t);
+  const at = tokens.findIndex(isSize);
+  if (at < 0) return null;
+  let rest = tokens.slice(at + 1);
+  // The line height: "16px/1.5", "16px / 1.5", or "16px /1.5".
+  if (!tokens[at].includes('/') && rest[0]?.startsWith('/')) rest = rest[0] === '/' ? rest.slice(2) : rest.slice(1);
+  const stack = rest.join(' ').trim();
+  return stack || null;
+}
+
 /** Families the page asks for: declarations, custom properties holding a font stack, and font links. */
 export function declaredFonts(rules, fontLinks = []) {
   const first = new Map(); // first-choice family -> selectors using it
@@ -91,7 +118,7 @@ export function declaredFonts(rules, fontLinks = []) {
     for (const [p, v] of r.decls) {
       let stack = null;
       if (p === 'font-family') stack = resolve(v);
-      else if (p === 'font') { const m = resolve(v).match(/(?:\d[\w.%/]*\s+)((?:["'][^"']+["']|[\w -]+)(?:\s*,\s*(?:["'][^"']+["']|[\w -]+))*)\s*(?:!important)?$/); if (m) stack = m[1]; }
+      else if (p === 'font') stack = fontShorthandFamilies(resolve(v));
       else if (p.startsWith('--') && vars.has(p)) stack = resolve(v);
       if (!stack) continue;
       const fams = fontFamilies(stack);
@@ -334,7 +361,11 @@ export function auditSlop(page, kit, lib) {
   const leadSet = uniq(leads.concat(fonts.linked).map((f) => f.toLowerCase())).filter((f) => !GENERIC_FONTS.has(f) && !/\bfallback$/.test(f));
   const pairingFaces = kit.pairingData ? [kit.pairingData.display?.family, kit.pairingData.text?.family, kit.pairingData.mono?.family].filter(Boolean).map((f) => f.toLowerCase()) : [];
   const realFaces = leadSet.filter((f) => !FALLBACK_FONTS.has(f) || pairingFaces.includes(f));
-  if (realFaces.length > 3) add('fail', 'kit', 'font-count', `${realFaces.length} type families`, realFaces, 'A pairing is two faces, three with a mono. Remove the rest.', 'practice.md › Look');
+  // Count families, not names: leftovers of an unresolved var(), icon fonts, and the cuts and scripts of one family
+  // ("graphik" and "graphik web", "sf pro text" and "sf pro jp") are not extra faces.
+  const familyKey = (f) => f.replace(/\b(?:web|text|display|variable|var|vf|pro|std|next|ui|book|regular|headline|heading|condensed|mono)\b.*$/i, '').replace(/[\s-]+(?:ar|jp|kr|sc|tc|hk|he|th|arabic|hebrew|thai|devanagari|cyrillic|greek|latin)\b.*$/i, '').trim() || f;
+  const families = uniq(realFaces.filter((f) => !/^var\(|\bicons?\b|\bsymbols?\b|awesome|icomoon|glyph|dashicons|emoji/i.test(f)).map(familyKey));
+  if (families.length > 3) add('fail', 'kit', 'font-count', `${families.length} type families`, families, 'A pairing is two faces, three with a mono. Remove the rest.', 'practice.md › Look');
   if (kit.pairingData && !kit.free) {
     const stray = realFaces.filter((f) => !pairingFaces.includes(f));
     if (stray.length) add('fail', 'kit', 'off-pairing', `Faces that are not the ${kit.pairingData.name || kit.pairing} pairing: ${stray.join(', ')}`, stray.map((f) => `${f}: ${(fonts.first.get(leads.find((l) => l.toLowerCase() === f)) || ['font link']).slice(0, 2).join(', ')}`),
