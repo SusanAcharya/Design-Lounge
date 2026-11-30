@@ -31,21 +31,23 @@ node scripts/check-calibration/measure.mjs --custom-domains   # the same with bu
 - each group's verdicts
 - which hand-designed sites were not called "few"
 
-## The numbers from 2026-11-28
+## The numbers from 2026-11-30
 
 Measured with `--custom-domains`, so a builder could only be named from the page's own code:
 
 | | builder | many | some | few |
 | --- | --- | --- | --- | --- |
-| AI-built (44) | 35 | 4 | 2 | 3 |
-| Hand-designed (60) | 0 | 0 | 6 | 54 |
+| AI-built (44) | 35 | 4 | 1 | 4 |
+| Hand-designed (60) | 0 | 0 | 4 | 56 |
 
-The six hand-designed sites in "some" were Airbnb, Cal.com, Duolingo, PostHog, rauno.me and Supabase. All six are JavaScript apps or use shadcn. Two of the three AI-built pages that got "few" are plain HTML pages Claude wrote; nothing on them can be told apart from a hand-written page.
+The four hand-designed sites in "some" were Cal.com, Duolingo, PostHog and Supabase, which use shadcn or render in the browser. The four AI-built pages that got "few" are the three plain HTML pages Claude wrote and one v0 build with no mark; nothing on them can be told apart from a hand-written page.
+
+Re-measured on 2026-11-30 after two fixes from outside feedback: an empty shell now needs a nearly empty mount node (example.com, a short page with one script, was wrongly flagged), and the dash and made-up-number rules read sentences only, not navigation, links, tables or lists of names (Wikipedia's real article counts were flagged, and "1,000,000+" was read as "000,000+").
 
 Most of the Lounge's house rules are more common on hand-designed sites than on AI-built ones, so they are suggestions on the check, never giveaways:
 
 - gradients (62% of hand-designed sites, 23% of AI-built)
-- any em dash (57% vs 16%)
+- any em dash (55% vs 11%)
 - buzzwords (50% vs 9%)
 - gradient text (27% vs 7%)
 

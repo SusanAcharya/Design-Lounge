@@ -217,7 +217,10 @@ export async function auditSearch(page, site) {
   // Most AI crawlers do not run JavaScript. What is in the HTML as served is what they read.
   const shell = root.querySelector('#root, #app, #__next, #___gatsby, [data-reactroot], #svelte');
   facts.serverWords = words;
-  if (words < 80 && (shell || root.querySelectorAll('script[src]').length)) add('fail', 'geo', 'js-only', `Only ${words} words in the HTML as served`, [shell ? `empty mount: #${shell.getAttribute('id') || 'root'}` : 'content arrives by script'], 'Render the text on the server or at build time (SSG/SSR, Astro, Next static export). AI crawlers mostly read raw HTML and skip scripts.');
+  // An app shell: a mount node with next to no text in it. A short page that also loads a script (example.com) is a short
+  // page, not a shell; text that only arrives after scripts run is caught by the rendered pass (js-rendered).
+  const shellEmpty = shell && wordCount(textOf(shell)) < 20;
+  if (words < 80 && shellEmpty) add('fail', 'geo', 'js-only', `Only ${words} words in the HTML as served`, [`empty mount: #${shell.getAttribute('id') || 'root'}`], 'Render the text on the server or at build time (SSG/SSR, Astro, Next static export). AI crawlers mostly read raw HTML and skip scripts.');
   else if (words < 150) add('warn', 'geo', 'thin', `Only ${words} words of text`, [], 'Answer engines quote text. Say what it is, who it is for, the facts (place, hours, prices, specs), and how to act, in sentences.');
   if (robots) {
     const blocked = AI_BOTS.answer.filter((b) => !robotsAllows(robots, b, pathName).allowed);

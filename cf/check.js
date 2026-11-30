@@ -161,24 +161,32 @@ export async function checkUrl(env, ctx, rawUrl, { again = false, request, origi
   try { target = normalize(rawUrl); } catch (e) { return { status: 400, body: { error: 'bad-url', message: e.message } }; }
   const key = keyOf(target);
 
-  const saved = await env.CHECKS.get(`r:${key}`, 'json');
-  const age = saved ? (Date.now() - Date.parse(saved.checkedAt)) / 1000 : Infinity;
-  if (saved && age < FRESH_S && !(again && age > AGAIN_AFTER_S)) return { status: 200, body: { ...saved, saved: true } };
-
   const v = await visitor(request);
+  const [saved, used, mine] = await Promise.all([env.CHECKS.get(`r:${key}`, 'json'), env.CHECKS.get(`b:${v.day}`), env.CHECKS.get(`v:${v.id}`)]);
+  const left = Math.max(0, PER_VISITOR_DAY - Number(mine || 0));
+  const age = saved ? (Date.now() - Date.parse(saved.checkedAt)) / 1000 : Infinity;
+  // A saved report costs nothing, so it does not count against the visitor.
+  if (saved && age < FRESH_S && !(again && age > AGAIN_AFTER_S)) return { status: 200, body: { ...saved, saved: true, remaining: left, perDay: PER_VISITOR_DAY } };
+
   if (env.CHECK_RATE) {
     const { success } = await env.CHECK_RATE.limit({ key: v.ip });
     if (!success) return { status: 429, body: { error: 'slow-down', message: 'That is a lot of checks in a minute. Wait a moment and try again.' } };
   }
-  const [used, mine] = await Promise.all([env.CHECKS.get(`b:${v.day}`), env.CHECKS.get(`v:${v.id}`)]);
   if (Number(used || 0) >= DAILY_SECONDS) return { status: 429, body: { error: 'budget', message: 'Today\'s free checks are used up. They reset at midnight UTC. Meanwhile, run the same review on your own machine with the Design Lounge MCP (npx -y design-lounge-mcp@latest).' } };
-  if (Number(mine || 0) >= PER_VISITOR_DAY) return { status: 429, body: { error: 'visitor-limit', message: `You have run ${PER_VISITOR_DAY} checks today, the daily limit. Come back tomorrow, or run the review locally with the Design Lounge MCP (npx -y design-lounge-mcp@latest).` } };
+  if (Number(mine || 0) >= PER_VISITOR_DAY) return { status: 429, body: { error: 'visitor-limit', remaining: 0, perDay: PER_VISITOR_DAY, message: `You have run ${PER_VISITOR_DAY} checks today, the daily limit. Come back tomorrow, or run the review locally with the Design Lounge MCP (npx -y design-lounge-mcp@latest).` } };
 
   const started = Date.now();
-  let browser;
-  try { browser = await puppeteer.launch(env.BROWSER); } catch (e) {
-    const busy = /429|limit|concurren/i.test(String(e?.message));
-    return { status: 503, body: { error: busy ? 'busy' : 'browser', message: busy ? 'All the check\'s browsers are busy. Try again in a minute.' : 'The browser did not start. Try again in a minute.' } };
+  // The free plan runs three browsers at once. When they are busy, wait for one instead of turning the visitor away:
+  // up to three tries over about 25 seconds. The page keeps their place and tries again after that.
+  let browser, lastError = '';
+  for (let attempt = 0; attempt < 3 && !browser; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 6000));
+    try { browser = await Promise.race([puppeteer.launch(env.BROWSER), new Promise((_, no) => setTimeout(() => no(new Error('launch timeout')), 10000))]); }
+    catch (e) { lastError = String(e?.message || e); if (!/429|limit|concurren|timeout/i.test(lastError)) break; }
+  }
+  if (!browser) {
+    const busy = /429|limit|concurren|timeout/i.test(lastError);
+    return { status: 503, body: { error: busy ? 'busy' : 'browser', remaining: left, perDay: PER_VISITOR_DAY, message: busy ? 'Every browser is busy with other checks right now. Try again in a minute.' : 'The browser did not start. Try again in a minute.' } };
   }
   let report;
   try { report = await runCheck(browser, target, origin, env); } catch (e) {
@@ -189,10 +197,13 @@ export async function checkUrl(env, ctx, rawUrl, { again = false, request, origi
 
   const seconds = Math.ceil((Date.now() - started) / 1000);
   const done = { ...report, url: target, requested: rawUrl, checkedAt: new Date().toISOString(), seconds };
-  const writes = [
-    env.CHECKS.put(`b:${v.day}`, String(Number(used || 0) + seconds), { expirationTtl: 2 * 86400 }),
-    env.CHECKS.put(`v:${v.id}`, String(Number(mine || 0) + 1), { expirationTtl: 86400 }),
-  ];
+  // The browser time always counts against the day's budget. A visitor's check counts only when it gave them a report:
+  // a site that did not answer, or a bot wall, is not one of their five.
+  const counts = !done.failed && !done.blocked;
+  done.remaining = counts ? Math.max(0, left - 1) : left;
+  done.perDay = PER_VISITOR_DAY;
+  const writes = [env.CHECKS.put(`b:${v.day}`, String(Number(used || 0) + seconds), { expirationTtl: 2 * 86400 })];
+  if (counts) writes.push(env.CHECKS.put(`v:${v.id}`, String(Number(mine || 0) + 1), { expirationTtl: 86400 }));
   if (!done.failed) writes.push(env.CHECKS.put(`r:${key}`, JSON.stringify(done), { expirationTtl: KEEP_S }));
   ctx.waitUntil(Promise.all(writes));
   return { status: done.failed ? 502 : 200, body: done };

@@ -17,11 +17,11 @@ import { renderFindings } from './render-core.mjs';
 // builds, 9 v0 builds, 3 pages Claude wrote without the Lounge) and 60 hand-designed ones (product sites such as Stripe,
 // Linear, GOV.UK and Supabase, studios and portfolios, and 10 of Tailwind's own templates). Each pair is the percent of
 // AI-built and of hand-designed sites that showed the pattern; builder host names were hidden, so the fingerprint is
-// counted from the page's code alone. With these rules no hand-designed site reached "builder" or "many" (6 of 60 got
-// "some"), and 39 of the 44 AI-built sites did. Run the calibration again before changing a rule or a number.
+// counted from the page's code alone. With these rules no hand-designed site reached "builder" or "many" (4 of 60 got
+// "some"), and 39 of the 44 AI-built sites did (re-measured 2026-11-30 after the shell and number fixes). Run the calibration again before changing a rule or a number.
 import measured from './review-rates.mjs';
 
-export const CORPUS = { date: measured.date, ai: measured.ai, human: measured.human, caught: 39, falseAlarms: 0, someHuman: 6 };
+export const CORPUS = { date: measured.date, ai: measured.ai, human: measured.human, caught: 39, falseAlarms: 0, someHuman: 4 };
 const GIVEAWAY_IDS = ['fingerprint', 'js-shell', 'shadcn', 'lucide', 'dash-density', 'star-rows', 'icon-tiles', 'tiny-labels'];
 export const RATES = Object.fromEntries(GIVEAWAY_IDS.map((id) => [id, measured.rates[id]]));
 /** Patterns people take for AI tells that the sample showed are not (more common, or as common, on hand-made sites). */

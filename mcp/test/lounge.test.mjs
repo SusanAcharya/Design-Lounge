@@ -384,3 +384,20 @@ test('check_ai_slop crawls a site behind a sign-in, never signs out, and never s
     assert.match(bad.content[0].text, /sign-in did not go through/);
   } finally { await c.close(); server.close(); }
 });
+
+test('feedback cases: a short static page is not a shell, and lists of names are not copy', async () => {
+  // example.com: a short page with its text in the markup and one small script.
+  const short = await loadPage({ html: '<html lang="en"><head><title>Example Domain</title><script src="/s.js"></script></head><body><div><h1>Example Domain</h1><p>This domain is for use in documentation examples without needing permission.</p></div></body></html>' });
+  assert.ok(!ids((await auditSearch(short, {})).findings).includes('js-only'));
+  const shell = await loadPage({ html: '<html><head><title>App</title><script type="module" src="/assets/index.js"></script></head><body><div id="root"></div></body></html>' });
+  assert.ok(ids((await auditSearch(shell, {})).findings).includes('js-only'));
+  // Wikipedia's portal: real counts and dashes inside lists of linked names.
+  const portal = await loadPage({ html: '<html><body><main><ul><li><a href="/en">English</a> 7,000,000+ articles</li><li><a href="/de">Deutsch</a> 3,000,000+ Artikel</li><li><a href="/x">Bahasa Melayu — Malay</a></li></ul><p>The free encyclopedia.</p></main></body></html>' });
+  const found = auditSlop(portal, resolveKit(lib, portal), lib);
+  assert.ok(!ids(found).includes('round-numbers'), JSON.stringify(found.find((f) => f.id === 'round-numbers')));
+  assert.ok(!ids(found).includes('dash'));
+  // The same numbers in a sentence still count, and whole: never "000,000+".
+  const copy = await loadPage({ html: '<html><body><main><p>Join 1,000,000+ teams and 10,000+ agencies who switched this year.</p></main></body></html>' });
+  const nums = auditSlop(copy, resolveKit(lib, copy), lib).find((f) => f.id === 'round-numbers');
+  assert.ok(nums && nums.evidence.includes('1,000,000+') && !nums.evidence.includes('000,000+'), JSON.stringify(nums));
+});

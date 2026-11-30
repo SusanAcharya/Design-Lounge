@@ -15,7 +15,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
         <input id="ck-url" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="yourwebsite.com" required />
         <button class="ck-go" type="submit" id="ck-go">Check the site</button>
       </form>
-      <p class="ck-note" id="ck-note">Free. About 20 seconds. The report is kept for 30 days at its own link. <a href="/review">What the check looks for</a>.</p>
+      <p class="ck-note" id="ck-note">5 free checks a day; a site that does not answer does not count. About 20 seconds, and the report is kept for 30 days at its own link. <a href="/review">What the check looks for</a>.</p>
       <p class="ck-note">With the <a href="/agents">Design Lounge MCP</a>, ask your agent “is my site AI slop?”: it checks every page, signed in if it needs to be, on your own machine.</p>
     </div>
 
@@ -70,6 +70,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
   :global(.ck-top) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
   :global(.ck-site) { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
   :global(.ck-meta) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 15px; color: var(--ink-2); }
+  :global(.ck-meta a) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
   :global(.ck-meta button) { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
   :global(.ck-meta button[disabled]) { color: var(--ink-3); text-decoration: none; cursor: default; }
 
@@ -140,6 +141,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
   type Finding = { level: string; id: string; title: string; evidence?: string[]; fix?: string };
   type Giveaway = { id: string; title: string; why: string; fix: string; evidence?: string[]; rate: [number, number] | null };
   type Report = {
+    remaining?: number; perDay?: number;
     url: string; final?: string; checkedAt: string; saved?: boolean; blocked?: boolean; failed?: boolean; message?: string; status?: number; title?: string;
     verdict: { tier: string; label: string; line: string }; giveaways: Giveaway[];
     craft: { score: number; findings: Finding[] }; suggestions: Finding[];
@@ -169,7 +171,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
   function render(r: Report) {
     const host = hostOf(r.final || r.url);
     const fresh = (Date.now() - Date.parse(r.checkedAt)) / 1000 < 600;
-    const top = `<div class="ck-top"><p class="ck-site">${esc(host)}</p><div class="ck-meta"><span>Checked ${esc(ago(r.checkedAt))}</span><button type="button" data-share>Copy the link</button><button type="button" data-again ${fresh ? 'disabled title="You can check again 10 minutes after the last check"' : ''}>Check again</button></div></div>`;
+    const top = `<div class="ck-top"><p class="ck-site">${esc(host)}</p><div class="ck-meta"><span>Checked ${esc(ago(r.checkedAt))}</span>${typeof r.remaining === 'number' ? `<span>${r.remaining} of ${r.perDay || 5} checks left today. <a href="/agents">The MCP checks without a limit</a></span>` : ''}<button type="button" data-share>Copy the link</button><button type="button" data-again ${fresh ? 'disabled title="You can check again 10 minutes after the last check"' : ''}>Check again</button></div></div>`;
     const shots = r.shots ? `<div class="ck-shots">${r.shots.web ? `<figure><img src="data:image/jpeg;base64,${r.shots.web}" alt="${esc(host)} at 1280 by 800" width="1280" height="800" /><figcaption>Desktop, 1280 × 800</figcaption></figure>` : ''}${r.shots.phone ? `<figure><img src="data:image/jpeg;base64,${r.shots.phone}" alt="${esc(host)} on a phone, 390 by 844" width="390" height="844" /><figcaption>Phone, 390 × 844</figcaption></figure>` : ''}</div>` : '';
     if (r.blocked) {
       out.innerHTML = `<div class="ck-res">${top}${shots}<div class="ck-verdict"><h2>The site blocked our browser</h2><p>It answered ${esc(r.status || '')}${r.title ? ` with “${esc(r.title)}”` : ''}, the page sites show to automated visitors. A report on that page would say nothing about the site, so there is none. Run the review on your own machine with the Design Lounge MCP instead.</p></div></div>`;
@@ -189,7 +191,7 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
         <section class="ck-block" aria-labelledby="ck-sug"><h2 id="ck-sug">How Design Lounge would make it better</h2><p>The rules our own builds follow. They are taste, not proof of anything: plenty of great sites break some of them on purpose.</p>${list(r.suggestions, 6, 'Nothing to add. It already follows the Lounge’s rules.', 'ck-sug-more')}</section>
         <section class="ck-block" aria-labelledby="ck-find"><h2 id="ck-find">Found by search and AI answers</h2><div class="ck-search"><div><b>${s.seo}</b>SEO</div><div><b>${s.aeo}</b>Answer engines</div><div><b>${s.geo}</b>AI search</div></div>${list(s.findings.filter((f) => f.level !== 'info'), 5, 'No problems found.', 'ck-find-more')}</section>
       </div>
-      <div class="ck-how"><h2>How this check works</h2><p>The AI signs are only the patterns we measured to be far more common on AI-built sites. We ran this check on ${r.corpus.ai} sites made with AI builders and ${r.corpus.human} hand-designed ones (${esc(r.corpus.date)}): it called none of the hand-designed sites AI-built, and caught ${r.corpus.caught} of the ${r.corpus.ai} AI-built ones. A carefully made AI page can still pass, and nobody can tell for sure from the outside.</p><p>Every other note is a fact about the page (contrast, layout, search) or the Lounge's own taste, and says which.</p></div>
+      <div class="ck-how"><h2>How this check works</h2><p>The AI signs are only the patterns we measured to be far more common on AI-built sites. We ran this check on ${r.corpus.ai} sites made with AI builders and ${r.corpus.human} hand-designed ones (${esc(r.corpus.date)}): it called none of the hand-designed sites AI-built, and caught ${r.corpus.caught} of the ${r.corpus.ai} AI-built ones. A carefully made AI page can still pass, and nobody can tell for sure from the outside.</p><p>Every other note is a fact about the page (contrast, layout, search) or the Lounge's own taste, and says which.</p><p>The check reads the code and the layout. It cannot tell whether a claim on the page is true, such as a licence, a certification, a customer count or a review, so read your own copy for those. The invented FCA licence and SOC 2 on the homepage example were found by reading that page, not by this check.</p></div>
     </div>`;
     out.append(tail(r));
   }
@@ -201,12 +203,23 @@ const mcpCmd = 'claude mcp add -s user design-lounge -- npx -y design-lounge-mcp
     return t;
   }
 
+  const waitText = document.getElementById('ck-wait-text')!;
+  const WAIT_DEFAULT = waitText.textContent || '';
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function check(url: string, again = false) {
     busy(true);
+    waitText.textContent = WAIT_DEFAULT;
     try {
-      const res = await fetch('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, again }) });
-      const data = await res.json().catch(() => ({ message: 'The check did not answer. Try again in a minute.' }));
-      if (!res.ok && !data.blocked) { showError(data.message || 'The check failed. Try again in a minute.'); return; }
+      let res: Response, data: any;
+      // Every browser busy: keep the visitor's place and try again on its own, up to four times, counting down.
+      for (let tries = 0; ; tries++) {
+        res = await fetch('/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, again }) });
+        data = await res.json().catch(() => ({ message: 'The check did not answer. Try again in a minute.' }));
+        if (data.error !== 'busy' || tries >= 4) break;
+        for (let s = 15; s > 0; s--) { waitText.textContent = `Every browser is busy with other checks. You keep your place: trying again in ${s} seconds.`; await pause(1000); }
+        waitText.textContent = WAIT_DEFAULT;
+      }
+      if (!res.ok && !data.blocked) { showError(data.error === 'busy' ? 'Every browser is still busy. This did not use one of your checks; try again in a few minutes.' : (data.message || 'The check failed. Try again in a minute.')); return; }
       if (data.failed) { showError(data.message); return; }
       history.replaceState(null, '', `/check?url=${encodeURIComponent(data.url)}`);
       render(data as Report);

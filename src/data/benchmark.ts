@@ -72,7 +72,7 @@ export const SHOWCASE = {
   subject: 'ledgerly',
   without: [
     '41 text elements below readable contrast',
-    'Invents an FCA licence, SOC 2 and 99.98% uptime',
+    'Invents an FCA licence, SOC 2 and 99.98% uptime (found by reading the page; no automated check can tell)',
     'No share card, so a shared link shows no title or image',
     'Eight tiny tracked labels and two filled buttons on the first screen',
   ],

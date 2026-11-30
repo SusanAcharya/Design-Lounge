@@ -2,7 +2,7 @@
 // the review raised it. Written by scripts/check-calibration/measure.mjs --custom-domains --write. Do not edit by hand.
 // The website (/review, /ai-slop, the homepage), the site check and the check_ai_slop tool all read this one file.
 export default {
- "date": "2026-11-28",
+ "date": "2026-11-30",
  "ai": 44,
  "human": 60,
  "rates": {
@@ -147,8 +147,8 @@ export default {
    17
   ],
   "dash": [
-   16,
-   57
+   11,
+   55
   ],
   "dash-density": [
    34,
@@ -267,16 +267,16 @@ export default {
    47
   ],
   "js-only": [
-   77,
-   5
+   70,
+   2
   ],
   "js-rendered": [
-   2,
-   3
+   5,
+   5
   ],
   "js-shell": [
-   77,
-   5
+   70,
+   2
   ],
   "lang": [
    0,
@@ -372,7 +372,7 @@ export default {
   ],
   "round-numbers": [
    11,
-   37
+   28
   ],
   "same-as": [
    0,
@@ -413,6 +413,10 @@ export default {
   "tap-targets": [
    100,
    97
+  ],
+  "thin": [
+   7,
+   3
   ],
   "tiny-labels": [
    18,

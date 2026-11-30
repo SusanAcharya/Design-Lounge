@@ -223,6 +223,9 @@ export function auditSlop(page, kit, lib) {
   const root = withoutIgnored(page.root);
   const body = root.querySelector('body') || root;
   const text = visibleText(root);
+  // Sentences only: navigation, links, tables and form options hold names and real data (language names, article
+  // counts, prices), where a dash or a large number is not copy. The dash and number rules read this.
+  const prose = (() => { const c = parseHtml(root.toString()); for (const el of c.querySelectorAll('nav, [role="navigation"], a, table, select, option, ul li:has(> a), ol li:has(> a)')) el.remove(); return visibleText(c); })();
   const rules = cssRules(page.styles).filter((r) => !r.selector.includes('data-review-ignore'));
   const named = (kit.named || '').toLowerCase();
   const lifted = (words) => words.some((w) => named.includes(w));
@@ -236,7 +239,7 @@ export function auditSlop(page, kit, lib) {
     .map((el) => ({ el, text: textOf(el) })).filter((x) => x.text && x.text.length <= 60);
 
   /* ----- copy ----- */
-  const dashes = [...text.matchAll(/[—–]/g)].map((m) => around(text, m.index, 1));
+  const dashes = [...prose.matchAll(/[—–]/g)].map((m) => around(prose, m.index, 1));
   if (dashes.length) add('fail', 'copy', 'dash', `Em or en dash in text people read (${dashes.length})`, dashes, 'Use a full stop, a comma, a colon, or brackets. Ranges use a hyphen: 2018-2026.', 'SKILL.md › Rules');
 
   const buzz = [];
@@ -270,7 +273,8 @@ export function auditSlop(page, kit, lib) {
   const brands = uniq(text.match(MADE_UP_BRANDS) || []);
   if (brands.length) add('warn', 'copy', 'made-up-brands', `Names that sound made up: ${brands.join(', ')}`, brands, 'If these are not real clients they told you about, remove the logo row. Never invent clients.', 'website.md › Real content only');
 
-  const roundNums = uniq(text.match(/\b(?:99\.9+%|100%|10x|100x|\d{1,3},000\+|\d+[kKmM]\+|\$1,000,000|5\.0 ?★|24\/7|#1)(?=\s|$|[.,)])/g) || []);
+  // A whole number only: (?<![\d,.]) stops "000,000+" matching inside "1,000,000+".
+  const roundNums = uniq(prose.match(/(?<![\d,.])(?:99\.9+%|100%|10x|100x|\d{1,3}(?:,000)+\+|\d+[kKmM]\+|\$1,000,000|5\.0 ?★|24\/7|#1)(?=\s|$|[.,)])/g) || []);
   if (roundNums.length) add('warn', 'copy', 'round-numbers', `Numbers that look made up: ${roundNums.join(', ')}`, roundNums, 'Keep a number only if they gave it. Real numbers are uneven: 47.2%, 1,284.', 'practice.md › Look');
 
   const cta = actions.filter((a) => GENERIC_CTA.test(a.text.trim()));
