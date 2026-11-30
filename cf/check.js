@@ -15,6 +15,9 @@ import puppeteer from '@cloudflare/puppeteer';
 
 const DAILY_SECONDS = 540;
 const PER_VISITOR_DAY = 5;
+// Bump when the rules change what a report says. A saved report from older rules is never reused or shown.
+const RULES_VERSION = 2;
+const current = (r) => r && r.rules === RULES_VERSION;
 const FRESH_S = 24 * 3600;
 const AGAIN_AFTER_S = 600;
 const KEEP_S = 30 * 24 * 3600;
@@ -139,7 +142,7 @@ export async function handleCheck(request, env, ctx) {
     let target;
     try { target = normalize(url.searchParams.get('url')); } catch (e) { return problem('bad-url', e.message, 400); }
     const saved = await env.CHECKS.get(`r:${keyOf(target)}`, 'json');
-    return saved ? json(saved) : json({ cached: false, url: target }, 404);
+    return current(saved) ? json(saved) : json({ cached: false, url: target }, 404);
   }
   if (request.method !== 'POST') return problem('method', 'POST a URL to check it.', 405, { allow: 'GET, POST' });
 
@@ -166,7 +169,7 @@ export async function checkUrl(env, ctx, rawUrl, { again = false, request, origi
   const left = Math.max(0, PER_VISITOR_DAY - Number(mine || 0));
   const age = saved ? (Date.now() - Date.parse(saved.checkedAt)) / 1000 : Infinity;
   // A saved report costs nothing, so it does not count against the visitor.
-  if (saved && age < FRESH_S && !(again && age > AGAIN_AFTER_S)) return { status: 200, body: { ...saved, saved: true, remaining: left, perDay: PER_VISITOR_DAY } };
+  if (current(saved) && age < FRESH_S && !(again && age > AGAIN_AFTER_S)) return { status: 200, body: { ...saved, saved: true, remaining: left, perDay: PER_VISITOR_DAY } };
 
   if (env.CHECK_RATE) {
     const { success } = await env.CHECK_RATE.limit({ key: v.ip });
@@ -196,7 +199,7 @@ export async function checkUrl(env, ctx, rawUrl, { again = false, request, origi
   } finally { await browser.close().catch(() => {}); }
 
   const seconds = Math.ceil((Date.now() - started) / 1000);
-  const done = { ...report, url: target, requested: rawUrl, checkedAt: new Date().toISOString(), seconds };
+  const done = { ...report, url: target, requested: rawUrl, checkedAt: new Date().toISOString(), seconds, rules: RULES_VERSION };
   // The browser time always counts against the day's budget. A visitor's check counts only when it gave them a report:
   // a site that did not answer, or a bot wall, is not one of their five.
   const counts = !done.failed && !done.blocked;
