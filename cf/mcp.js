@@ -10,7 +10,7 @@
 //    the site is static files and keeps working. Nothing is billed.
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { createServer, lib, VERSION } from '../mcp/src/tools.mjs';
-import { putBrief, hasBrief } from './fs-shim.js';
+import { putBrief, hasBrief, hasEmailKit, putEmailKit } from './fs-shim.js';
 import { checkUrl } from './check.js';
 
 const LOCAL = 'npx -y design-lounge-mcp@latest';
@@ -77,6 +77,16 @@ async function loadBriefs(messages, env) {
   }
 }
 
+/** The email tools read library/emails/kit.json, which is a static file rather than part of the bundle (it would
+ *  slow every Worker's startup). Fetch it once per Worker, the first time a request calls an email tool. */
+const EMAIL_TOOLS = new Set(['get_email_direction', 'browse_emails', 'get_email', 'compose_email']);
+async function loadEmailKit(messages, env) {
+  if (hasEmailKit() || !messages.some((m) => m?.method === 'tools/call' && EMAIL_TOOLS.has(m.params?.name))) return;
+  const res = await env.ASSETS.fetch(new Request('https://assets.local/_mcp/email-kit.json'));
+  if (!res.ok) throw new Error(`email kit: ${res.status}`);
+  putEmailKit(await res.text());
+}
+
 /** One stateless MCP exchange: a fresh server and transport per request, as the SDK expects. check runs the site check
  *  for check_ai_slop with this caller's address, so the connector shares /check's limits. */
 async function serve(request, check) {
@@ -140,6 +150,7 @@ export async function handleMcp(request, env, ctx) {
 
   sameSiteFetch(env);
   try { await loadBriefs(messages, env); } catch { return rpcError('A piece brief could not be loaded. Try again in a moment.', 503, { 'retry-after': '5' }); }
+  try { await loadEmailKit(messages, env); } catch { return rpcError('The email library could not be loaded. Try again in a moment.', 503, { 'retry-after': '5' }); }
 
   const headers = new Headers(request.headers);
   headers.delete('content-length');
