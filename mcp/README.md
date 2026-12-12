@@ -81,10 +81,24 @@ To run it from a clone of the repo instead: `cd mcp && pnpm install`, then use `
 | `audit_slop` | Design only: the Lounge's house rules and kit drift, for a page you are building |
 | `audit_search` | SEO, AEO, and GEO only |
 | `suggest_schema` | JSON-LD built only from facts on the page, with the missing fields listed |
+| `get_email_direction` | Call first for an email. Reads their words into a category and mood, and returns the layouts that fit, the palettes for the mood, the closest templates, and the rules every email keeps |
+| `browse_emails` | Email templates by words, category, mood, or layout; `what: "palettes"` or `"layouts"` lists those |
+| `get_email` | A template as an editable blocks document and as MJML, in its own palette or any other, with the sender's brand laid over it |
+| `compose_email` | A layout with your own copy, in any palette. Fields you leave out come from a template of that layout |
 
 Every review tool takes `path` (a file, or a folder with `index.html`), `url` (live or localhost), or `html`. For a `path`, it reads `DESIGN.md` beside the page or above it to learn the locked theme, pairing, family, Free mode, and Named aesthetic. A Named aesthetic lifts the bans it lists.
 
 The server also offers four prompts, `design`, `review`, `deslop` and `is_it_slop`, and the method files as resources at `lounge://guide/<file>`.
+
+## Emails
+
+The email library is about 30 layouts, about 50 palettes made from Lounge themes, and 100+ written templates in 14 categories (welcome, onboarding, newsletter, product launch, promo, events, notices, and more) and 13 moods. Any template works in any palette, and any layout takes new copy, so the combinations run to thousands.
+
+- Output is a blocks document (version 1, `blocks-v2`: sections, columns, headings, text with eyebrows, buttons with their own colours, images, lists, quotes, links) and MJML. Fonts are email-safe stacks. Width 600; columns stack on phones.
+- Emails carry no unsubscribe link or postal address: the sending platform adds them.
+- The credit line, "Designed using Design Lounge", is on by default. Pass `credit: false`, or set `DESIGN_LOUNGE_EMAIL_CREDIT=off`, to leave it out.
+- Platforms that vendor the library read `skills/design-lounge/library/emails/email-library.json` (also served at `https://www.designlounge.live/_mcp/email-library.json`): every template as a finished document and MJML, with four palette variants each, and no credit line.
+- Source: `scripts/emails/` (palettes, templates, build). Run `node scripts/emails/build.mjs` after changing a template.
 
 ## What it writes, and what leaves your machine
 

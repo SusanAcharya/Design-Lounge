@@ -29,6 +29,11 @@ export function putBrief(id, text) {
 }
 export const hasBrief = (id) => files.has(`${BRIEFS}${id}.md`);
 
+/** The email kit, fetched by cf/mcp.js the first time an email tool runs. */
+export const EMAIL_KIT = '/skill/library/emails/kit.json';
+export const hasEmailKit = () => files.has(EMAIL_KIT);
+export function putEmailKit(text) { files.set(EMAIL_KIT, text); }
+
 export function existsSync(p) { const n = norm(p); return files.has(n) || isDir(n); }
 export function readFileSync(p, opts) {
   const n = norm(p);

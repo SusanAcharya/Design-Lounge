@@ -678,3 +678,9 @@ app-turn-by-turn-nav | mobile-app | utility | Wayline turn-by-turn navigation | 
 app-fitness-set-logger | mobile-app | utility | Rackwell strength set logger | material industrial soft | fitness workout logger timer press
 app-home-widgets-stack | mobile-app | widgets | Juniper home screen widget stack | glass minimal dark | widgets home-screen smart-stack swipe press drag
 phone-picker-wheel-time | mobile-app | pickers | Lantern alarm wheel time picker | paper editorial minimal | picker wheel time alarm drag scroll
+email-launch-colour-band | web | newsletter | Launch email with a colour band | dark minimal | email launch announcement html-email mjml
+email-promo-code-coupon | web | newsletter | Promo code email with a coupon band | playful paper | email promo coupon sale html-email mjml
+email-webinar-ticket-stub | web | newsletter | Webinar invite with a ticket stub | minimal terminal | email webinar event invite html-email mjml
+email-milestone-big-number | web | newsletter | Milestone email with a big number | luxe dark minimal | email milestone anniversary html-email mjml
+email-changelog-release-notes | web | newsletter | Changelog release notes email | minimal industrial | email changelog release-notes developers errors html-email mjml
+email-survey-score-row | web | newsletter | Survey email with a score row | minimal soft | email survey nps feedback html-email mjml

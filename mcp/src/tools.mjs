@@ -23,6 +23,7 @@ import { analyzePage } from './analyze.mjs';
 import { formatSlopCheck, formatSiteCheck, screenshotChecklist } from './slopcheck.mjs';
 import { crawlSite } from './crawl.mjs';
 import { samplePalette } from './palette.mjs';
+import { registerEmailTools } from './email-tools.mjs';
 
 
 export const lib = new Library();
@@ -608,6 +609,9 @@ export function createServer({ hosted = false, reviews = true, skillLine = '', c
   }, ({ target: t }) => ({
     messages: [{ role: 'user', content: { type: 'text', text: `Is ${t} AI slop? Run check_ai_slop on it (for a screenshot, pass the image and judge it against the checklist it returns). Tell me what reads as AI-made, what is broken, and how Design Lounge would fix it, in plain words. Then ask if I want you to fix it.` } }],
   }));
+
+  /* ======================= email ======================= */
+  registerEmailTools(server, { lib, text, fail });
 
   return server;
 }
