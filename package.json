@@ -19,7 +19,8 @@
     "examples": "node --experimental-strip-types scripts/examples.mjs",
     "skill:sync": "node --experimental-strip-types scripts/sync-skill.mjs",
     "skill:install": "node skills/design-lounge/install.mjs",
-    "mcp:test": "pnpm --dir mcp test"
+    "mcp:test": "pnpm --dir mcp test",
+    "build:emails": "node scripts/emails/build.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.4",

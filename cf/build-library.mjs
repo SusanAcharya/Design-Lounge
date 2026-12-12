@@ -18,7 +18,8 @@ const walk = (dir) => {
     const full = path.join(dir, e.name);
     const rel = path.relative(skill, full).split(path.sep).join('/');
     if (e.isDirectory()) { if (rel !== 'library/briefs') walk(full); }
-    else if (KEEP.test(e.name)) files[`/skill/${rel}`] = fs.readFileSync(full, 'utf8');
+    // The full export is large and served as a static file below; the tools read emails/kit.json.
+    else if (KEEP.test(e.name) && rel !== 'library/emails/email-library.json') files[`/skill/${rel}`] = fs.readFileSync(full, 'utf8');
   }
 };
 walk(skill);
@@ -35,6 +36,10 @@ fs.rmSync(briefsTo, { recursive: true, force: true });
 fs.mkdirSync(briefsTo, { recursive: true });
 let n = 0;
 for (const f of fs.readdirSync(briefsFrom)) if (f.endsWith('.md')) { fs.copyFileSync(path.join(briefsFrom, f), path.join(briefsTo, f)); n++; }
+
+// The email library for platforms that vendor it: https://www.designlounge.live/_mcp/email-library.json
+const emailLib = path.join(skill, 'library', 'emails', 'email-library.json');
+if (fs.existsSync(emailLib)) fs.copyFileSync(emailLib, path.join(dist, '_mcp', 'email-library.json'));
 
 const kb = (s) => `${Math.round(s / 1024)} KB`;
 console.log(`build-library: ${Object.keys(files).length} files in cf/library.gen.js (${kb(JSON.stringify(files).length)}), ${n} briefs in dist/_mcp/briefs`);

@@ -675,5 +675,11 @@
   "app-turn-by-turn-nav": 674,
   "app-fitness-set-logger": 675,
   "app-home-widgets-stack": 676,
-  "phone-picker-wheel-time": 677
+  "phone-picker-wheel-time": 677,
+  "email-launch-colour-band": 678,
+  "email-promo-code-coupon": 679,
+  "email-webinar-ticket-stub": 680,
+  "email-milestone-big-number": 681,
+  "email-changelog-release-notes": 682,
+  "email-survey-score-row": 683
 }

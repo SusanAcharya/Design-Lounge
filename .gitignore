@@ -9,3 +9,7 @@ cf/library.gen.js
 # The site check's calibration data: re-collected with scripts/check-calibration/collect.mjs
 scripts/check-calibration/data/
 scripts/check-calibration/results*.json
+
+# Private email exports (names swapped for a platform); never published
+scripts/emails/exports.local.json
+scripts/emails/out/
