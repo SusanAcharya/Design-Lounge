@@ -62,7 +62,12 @@
         "phone-chart-sleep-stages",
         "app-food-menu-basket",
         "app-stay-booking-dates",
-        "phone-pricing-plan-slider"
+        "phone-pricing-plan-slider",
+        "email-launch-colour-band",
+        "email-webinar-ticket-stub",
+        "email-milestone-big-number",
+        "email-changelog-release-notes",
+        "email-survey-score-row"
       ]
     },
     {
@@ -205,7 +210,8 @@
         "hover-link-peek",
         "minigame-word-trace",
         "phone-picker-seat-map",
-        "app-smart-home-rooms"
+        "app-smart-home-rooms",
+        "email-promo-code-coupon"
       ]
     },
     {
