@@ -14,7 +14,9 @@ if (!fs.existsSync(path.join(from, 'library', 'map.json'))) {
   process.exit(1);
 }
 fs.rmSync(to, { recursive: true, force: true });
-fs.cpSync(from, to, { recursive: true, filter: (src) => !/install\.mjs$|resolve\.mjs$/.test(src) });
+// library/emails/email-library.json is the rendered export for platforms that vendor it (5 MB); the email tools read
+// only kit.json, so the package leaves it out.
+fs.cpSync(from, to, { recursive: true, filter: (src) => !/install\.mjs$|resolve\.mjs$|email-library\.json$/.test(src) });
 fs.copyFileSync(path.join(here, '..', '..', 'LICENSE'), path.join(to, 'LICENSE'));
 const count = fs.readdirSync(path.join(to, 'library', 'briefs')).length;
 console.log(`Bundled the skill into ${to}: ${count} briefs.`);

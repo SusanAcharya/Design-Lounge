@@ -37,5 +37,17 @@
   // Saved reports (30 days), the day's browser seconds, and each visitor's count for the day. No id: wrangler creates
   // the namespace on the first deploy and keeps it linked (automatic provisioning, wrangler 4.45+).
   "kv_namespaces": [{ "binding": "CHECKS" }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Branch builds run `wrangler preview`, which reads only this block for bindings. Previews get the MCP with their
+  // own rate-limit counters. They leave out the site check (CHECKS and BROWSER), so a preview never spends the day's
+  // browser minutes or touches saved reports; /api/check answers 503 "not-ready" there.
+  "previews": {
+    "define": { "import.meta.url": "\"file:///bundle/worker.js\"" },
+    "vars": { "DESIGN_LOUNGE_SKILL": "/skill" },
+    "ratelimits": [
+      { "name": "MCP_RATE", "namespace_id": "2001", "simple": { "limit": 60, "period": 60 } },
+      { "name": "CHECK_RATE", "namespace_id": "2002", "simple": { "limit": 3, "period": 60 } }
+    ],
+    "observability": { "enabled": true }
+  }
 }
